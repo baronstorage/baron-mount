@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baron Mount</title>
+<link rel="icon" type="image/svg+xml" href="/brasao.svg">
+<style>
+  :root{--fundo:#060d1f;--painel:#0f1a36;--painel2:#15234a;--borda:#24366b;--texto:#eef2ff;--suave:#a9b6d6;
+    --azul:#3b82f6;--azul2:#1d4ed8;--ouro:#f5d27a;--ouro2:#d9a640;--verde:#22c55e;--vermelho:#f87171}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:radial-gradient(ellipse 90% 60% at 50% 0,#1e3a8a 0,#0b1a3f 45%,var(--fundo) 100%) fixed;color:var(--texto);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:16px;line-height:1.45;min-height:100%}
+  main{max-width:1240px;margin:0 auto;padding:22px 24px 60px}
+  #telaAssistente,#cartaoPreparo{max-width:760px;margin-left:auto;margin-right:auto}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+  header svg{width:46px;height:54px;flex:none}
+  header h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.02em}
+  header small{color:var(--suave);font-size:13px}
+  h2{font-size:19px;margin:0 0 6px;font-weight:800}
+  h3{font-size:15px;margin:22px 0 8px;color:var(--suave);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+  p{margin:6px 0}
+  .suave{color:var(--suave)} .pequeno{font-size:14px}
+  .cartao{background:var(--painel);border:1px solid var(--borda);border-radius:16px;padding:18px;margin-bottom:14px}
+  .linha{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .cresce{flex:1;min-width:180px}
+  button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;color:#fff;background:var(--painel2);border:1px solid var(--borda)}
+  button:hover{filter:brightness(1.12)}
+  button:disabled{opacity:.55;cursor:wait}
+  button.principal{background:linear-gradient(135deg,#fff7d6,var(--ouro) 40%,var(--ouro2));color:#0b1220;border:0;font-size:17px;padding:14px 22px}
+  button.azul{background:linear-gradient(180deg,var(--azul),var(--azul2));border:0}
+  button.perigo{background:transparent;color:var(--vermelho);border-color:#5b2b35}
+  button.link{background:none;border:0;color:var(--ouro);padding:4px 0;font-weight:600;text-decoration:underline}
+  .ponto{width:12px;height:12px;border-radius:50%;background:#64748b;flex:none}
+  .ponto.on{background:var(--verde);box-shadow:0 0 0 4px rgba(34,197,94,.18)}
+  .ok{color:var(--verde);font-weight:700} .falta{color:var(--ouro);font-weight:700}
+  .erro{background:#3a1420;border:1px solid #7f1d1d;color:#fecaca;border-radius:12px;padding:12px 14px;margin:12px 0}
+  .aviso{background:#2a2410;border:1px solid #6b5a1c;color:#fde9a8;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:14px}
+  .opcao{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--borda);border-radius:14px;margin:8px 0;cursor:pointer;background:var(--painel2)}
+  .opcao:has(input:checked){border-color:var(--ouro);box-shadow:0 0 0 1px var(--ouro) inset}
+  .opcao input{margin-top:4px;accent-color:var(--ouro2);width:18px;height:18px;flex:none}
+  .opcao b{display:block}
+  .opcao span{color:var(--suave);font-size:14px}
+  input[type=text],input[type=password],select{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid var(--borda);background:#0a142d;color:var(--texto)}
+  label.campo{display:block;margin:12px 0 4px;font-weight:600}
+  details{margin-top:14px} summary{cursor:pointer;color:var(--ouro);font-weight:600}
+  .passos{display:flex;gap:8px;margin-bottom:16px}
+  .passos i{flex:1;height:6px;border-radius:3px;background:var(--borda)} .passos i.f{background:var(--ouro)}
+  .gira{display:inline-block;width:18px;height:18px;border:3px solid var(--borda);border-top-color:var(--ouro);border-radius:50%;animation:g 1s linear infinite;vertical-align:-3px;margin-right:8px}
+  @keyframes g{to{transform:rotate(360deg)}}
+  pre{background:#050a18;border:1px solid var(--borda);border-radius:10px;padding:10px;font-size:12px;overflow:auto;max-height:220px;white-space:pre-wrap;word-break:break-word}
+  .rodape{display:flex;justify-content:space-between;gap:12px;margin-top:18px;flex-wrap:wrap}
+  .param{margin:10px 0 16px}
+  .param .linha{gap:8px;margin-bottom:4px}
+  code{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;color:var(--ouro);background:#0a142d;border:1px solid var(--borda);border-radius:6px;padding:1px 6px}
+  details.grupo{border:1px solid var(--borda);border-radius:12px;padding:10px 14px;margin:10px 0;background:var(--painel2)}
+  details.grupo summary{color:var(--texto)}
+  input:disabled,select:disabled{opacity:.45}
+  .anuncio{margin-left:auto;display:flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;border:1px solid #6b5a1c;
+    background:linear-gradient(90deg,rgba(245,210,122,.14),rgba(245,210,122,.03));font-size:14px;color:var(--suave)}
+  .anuncio button.link{padding:0;font-size:14px}
+  .idiomas{display:flex;gap:6px;align-items:center}
+  .resumo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+  .tile{background:var(--painel);border:1px solid var(--borda);border-radius:14px;padding:12px 16px}
+  .tile b{display:block;font-size:22px;line-height:1.2}
+  .tile span{color:var(--suave);font-size:13px}
+  .colunas{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+  .titulo-secao{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+  .titulo-secao h3{margin:0}
+  .titulo-secao button.principal{font-size:15px;padding:11px 18px}
+  .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+  .grade>.cartao{margin:0;display:flex;flex-direction:column;gap:12px}
+  .disco-topo{display:flex;align-items:center;gap:12px}
+  .letra{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:19px;flex:none;
+    background:linear-gradient(180deg,var(--azul),var(--azul2));box-shadow:0 6px 18px rgba(29,78,216,.35)}
+  .letra.off{background:var(--painel2);color:var(--suave);box-shadow:none;border:1px solid var(--borda)}
+  .disco-nome{font-weight:800;font-size:17px;word-break:break-word}
+  .estado{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--suave)}
+  .estado .ponto{width:9px;height:9px}
+  .info{margin:0;font-size:13px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px}
+  .info dt{color:var(--suave)} .info dd{margin:0;word-break:break-word}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--painel2);border:1px solid var(--borda);color:var(--suave)}
+  .chip.ouro{color:var(--ouro);border-color:#6b5a1c}
+  .acoes{display:flex;gap:8px;flex-wrap:wrap}
+  .acoes button{padding:9px 14px;font-size:14px}
+  .disco-pe{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--borda);padding-top:10px}
+  .col-lateral>h3:first-child{margin-top:0}
+  .col-lateral .cartao{padding:14px}
+  .conta{display:flex;flex-direction:column;gap:10px}
+  .instalar{border-color:#6b5a1c;background:linear-gradient(160deg,rgba(245,210,122,.12),var(--painel) 60%);display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+  .instalar button.principal{align-self:flex-start;font-size:15px;padding:10px 20px}
+  .conta .acoes button{padding:7px 12px;font-size:13px}
+  @media (max-width:1000px){.colunas{grid-template-columns:1fr}.resumo{grid-template-columns:repeat(2,minmax(0,1fr))}.anuncio{margin-left:0;order:3;width:100%;justify-content:center}}
+  .idiomas .globo{font-size:18px;opacity:.85}
+  .idiomas button{padding:6px 10px;font-size:13px;border-radius:8px}
+  .idiomas button.ativo{background:linear-gradient(135deg,#fff7d6,var(--ouro) 40%,var(--ouro2));color:#0b1220;border:0}
+  footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--borda);display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--suave);font-size:14px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <svg viewBox="0 0 120 140" aria-hidden="true">
+      <defs>
+        <linearGradient id="o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7d6"/><stop offset=".2" stop-color="#f5d27a"/><stop offset=".45" stop-color="#b8862b"/><stop offset=".62" stop-color="#f7e3a1"/><stop offset=".85" stop-color="#a87420"/><stop offset="1" stop-color="#f3d58a"/></linearGradient>
+        <linearGradient id="e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset=".55" stop-color="#1d4ed8"/><stop offset="1" stop-color="#172554"/></linearGradient>
+        <linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cbd5e1"/></linearGradient>
+      </defs>
+      <path d="M24 30 C42 22 78 22 96 30 L93 42 C76 37 44 37 27 42 Z" fill="url(#o)"/>
+      <g fill="#fffaf0" stroke="#b8862b" stroke-width="1.2"><circle cx="24" cy="25" r="6"/><circle cx="42" cy="19" r="6.5"/><circle cx="60" cy="16" r="7"/><circle cx="78" cy="19" r="6.5"/><circle cx="96" cy="25" r="6"/></g>
+      <path d="M60 38 L104 54 V82 C104 108 85 126 60 136 C35 126 16 108 16 82 V54 Z" fill="url(#o)"/>
+      <path d="M60 45 L97 58.5 V82 C97 104 81 119 60 128 C39 119 23 104 23 82 V58.5 Z" fill="url(#e)"/>
+      <g fill="url(#p)"><rect x="37" y="66" width="46" height="13" rx="4.5"/><rect x="37" y="83" width="46" height="13" rx="4.5"/><rect x="37" y="100" width="46" height="13" rx="4.5"/></g>
+      <circle cx="76" cy="72.5" r="2.6" fill="#38bdf8"/><circle cx="76" cy="89.5" r="2.6" fill="#38bdf8"/><circle cx="76" cy="106.5" r="2.6" fill="#22c55e"/>
+    </svg>
+    <div><h1>Baron Mount</h1><small id="versao">Seu drive como um disco do computador</small></div>
+    <div class="anuncio"><span>Precisa de mais espaço?</span><button class="link" id="btnSite">Conheça o Barão Drivers</button></div>
+    <div class="idiomas" role="group" aria-label="Idioma / Language"><span class="globo" aria-hidden="true">🌐</span><button id="idiomaPT" lang="pt-BR">Português</button><button id="idiomaEN" lang="en">English</button></div>
+  </header>
+
+  <div id="erroGeral" class="erro" hidden></div>
+  <div id="avisoInstalado" class="aviso" hidden>O Baron Mount foi instalado neste computador: tem atalho no Menu Iniciar e na Área de Trabalho. Para desinstalar, use "Aplicativos instalados" do Windows.</div>
+
+  <!-- ===== desinstalar (aberto pelo Windows) ===== -->
+  <section id="telaDesinstalar" hidden>
+    <div class="cartao" style="max-width:760px;margin:0 auto" id="desinstPergunta">
+      <h2>Desinstalar o Baron Mount</h2>
+      <p class="suave">O programa sai do computador: os atalhos e a entrada em "Aplicativos instalados" são removidos.</p>
+      <label class="opcao"><input type="checkbox" id="desinstTudo"><div><b>Remover também os discos, as contas Google e as configurações</b><span id="desinstExplica"></span></div></label>
+      <p class="suave">Os arquivos continuam nos seus drives. O WinFsp continua instalado, porque outros programas podem usar.</p>
+      <div id="desinstErro" class="erro" hidden></div>
+      <div class="rodape"><button id="btnNaoDesinst">Cancelar</button><button class="principal" id="btnDesinst">Desinstalar</button></div>
+    </div>
+    <div class="cartao" style="max-width:760px;margin:0 auto" id="desinstFeito" hidden>
+      <h2>Pronto</h2>
+      <p class="suave">O Baron Mount foi desinstalado. Pode fechar esta janela.</p>
+    </div>
+  </section>
+
+  <!-- ===== tela inicial ===== -->
+  <section id="telaInicio">
+    <div class="cartao" id="cartaoPreparo" hidden>
+      <h2>Preparar o computador</h2>
+      <p class="suave">O assistente baixa dos sites oficiais o que falta. Só precisa fazer uma vez.</p>
+      <p id="linhaRclone"></p>
+      <p id="linhaComp"></p>
+      <div id="preparoAndamento" hidden><p><span class="gira"></span><span id="preparoPasso"></span></p></div>
+      <div id="preparoErro" class="erro" hidden></div>
+      <p class="suave pequeno" id="linhaPastaRclone"></p>
+      <button class="principal" id="btnPreparar">Preparar agora</button>
+      <details id="outraPasta">
+        <summary>Guardar o Rclone em outra pasta</summary>
+        <label class="campo" for="pastaRclone1">Pasta onde o Rclone vai ficar</label>
+        <input type="text" id="pastaRclone1" spellcheck="false">
+        <div id="pastaMsg1" class="aviso" hidden></div>
+        <p><button id="btnPasta1">Usar esta pasta</button></p>
+      </details>
+      <details id="jaTenho">
+        <summary>Já tenho o Rclone instalado</summary>
+        <label class="campo" for="rcloneCaminho1">Pasta onde está o Rclone neste computador</label>
+        <input type="text" id="rcloneCaminho1" spellcheck="false">
+        <p class="suave pequeno">Cole o caminho da pasta (ou do arquivo). O programa usa esse Rclone em vez de baixar outro.</p>
+        <div id="rcloneMsg1" class="aviso" hidden></div>
+        <p><button id="btnUsarRclone1">Usar este Rclone</button></p>
+      </details>
+    </div>
+
+    <div id="blocoDiscos" hidden>
+      <div class="resumo">
+        <div class="tile"><b id="rDiscos">0</b><span>discos montados</span></div>
+        <div class="tile"><b id="rContas">0</b><span>contas Google</span></div>
+        <div class="tile"><b id="rRclone">—</b><span>versão do Rclone</span></div>
+        <div class="tile"><b id="rComp">—</b><span id="rCompNome"></span></div>
+      </div>
+      <div class="colunas">
+        <div>
+          <div class="titulo-secao"><h3>Seus discos</h3><button class="principal" id="btnNovo">＋ Montar um drive como disco</button></div>
+          <div id="listaDiscos" class="grade"></div>
+          <div id="semDiscos" class="cartao" hidden><p class="suave">Nenhum disco criado ainda.</p></div>
+        </div>
+        <aside class="col-lateral">
+          <div class="cartao instalar" id="cartaoInstalar" hidden>
+            <b id="instTitulo"></b>
+            <p class="suave pequeno" id="instTexto"></p>
+            <div id="instMsg" class="erro" hidden></div>
+            <button class="principal" id="btnInstalar"></button>
+          </div>
+          <h3>Contas Google conectadas</h3>
+          <div id="listaContas"></div>
+          <p id="semContas" class="suave pequeno" hidden>Nenhuma conta conectada. Ela é pedida quando você monta o primeiro drive.</p>
+
+          <details id="config" style="margin-top:22px">
+            <summary>Configurações</summary>
+            <div class="cartao" style="margin-top:10px">
+              <b>Rclone em uso</b>
+              <p id="rcloneInfo" class="suave pequeno"></p>
+              <label class="campo" for="rcloneCaminho2">Usar um Rclone que já está instalado neste computador</label>
+              <input type="text" id="rcloneCaminho2" spellcheck="false">
+              <p class="suave pequeno">Cole o caminho da pasta (ou do arquivo). Discos que já estão montados só passam a usar o outro Rclone depois de desligar e ligar.</p>
+              <div id="rcloneMsg2" class="aviso" hidden></div>
+              <div class="linha" style="margin-top:10px"><button id="btnUsarRclone2">Usar este Rclone</button><button id="btnRcloneProg">Voltar ao Rclone do programa</button></div>
+            </div>
+            <div class="cartao">
+              <b>Pasta do Rclone baixado pelo programa</b>
+              <p id="pastaInfo" class="suave pequeno"></p>
+              <label class="campo" for="pastaRclone2">Mover o Rclone para outra pasta</label>
+              <input type="text" id="pastaRclone2" spellcheck="false">
+              <p class="suave pequeno">Desligue os discos antes: eles usam o Rclone dessa pasta. O programa copia, confere e só então apaga o antigo.</p>
+              <div id="pastaMsg2" class="aviso" hidden></div>
+              <p><button id="btnPasta2">Mover para esta pasta</button></p>
+            </div>
+          </details>
+
+          <h3>Sobre</h3>
+          <div class="cartao pequeno">
+            <p><b>Baron Mount</b> <span class="suave" id="sobreVersao"></span></p>
+            <p class="suave">Monta o Meu Drive ou um drive de equipe como um disco, usando o Rclone. Os arquivos continuam no drive; o disco mostra o que está na nuvem.</p>
+            <p class="suave" id="sobrePasta"></p>
+            <p id="sobreInstalado" hidden><span class="ok">✓ </span><span id="sobreInstTexto"></span> <button class="link" id="btnAbrirDesinst">Desinstalar</button></p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== assistente ===== -->
+  <section id="telaAssistente" hidden>
+    <div class="passos"><i id="pp1"></i><i id="pp2"></i><i id="pp3"></i><i id="pp4"></i></div>
+
+    <!-- passo 1: conta -->
+    <div class="cartao" id="passo1" hidden>
+      <h2>1. Qual conta Google?</h2>
+      <div id="contasExistentes"></div>
+      <label class="opcao"><input type="radio" name="conta" value="__nova" id="optNova"><div><b>Entrar em uma conta Google</b><span>Abre o navegador para você entrar e autorizar. A senha é digitada no site do Google, nunca aqui.</span></div></label>
+      <div id="formNova" hidden>
+        <label class="campo" for="rotulo">Um nome para lembrar desta conta (opcional)</label>
+        <input type="text" id="rotulo" maxlength="40" placeholder="Ex.: Conta do estúdio">
+        <div id="escolhaChave" hidden>
+          <label class="campo">Chave de acesso ao Google</label>
+          <label class="opcao"><input type="radio" name="chave" value="padrao" checked><div><b>Usar a chave padrão do Rclone</b><span>Mais simples. O Rclone avisa que essa chave compartilhada será desligada durante 2026; quando isso acontecer será preciso usar uma chave própria.</span></div></label>
+          <label class="opcao"><input type="radio" name="chave" value="propria"><div><b>Tenho a minha própria chave</b><span>ID do cliente e chave secreta criados no Google Cloud, tipo "App para computador".</span></div></label>
+          <div id="camposChave" hidden>
+            <label class="campo" for="cid">ID do cliente</label><input type="text" id="cid" autocomplete="off" spellcheck="false">
+            <label class="campo" for="csec">Chave secreta</label><input type="password" id="csec" autocomplete="off">
+          </div>
+        </div>
+      </div>
+      <div id="loginAndamento" hidden>
+        <p><span class="gira"></span><span id="loginPasso"></span></p>
+        <p id="loginLinkBox" hidden class="pequeno">O navegador não abriu? <button class="link" id="loginLink">Abrir a página de login</button></p>
+        <p id="loginServidor" hidden class="aviso">Este programa está num servidor: clique em "Abrir a página de login" aqui no seu navegador. Ela só abre se o túnel SSH incluir a porta 53682 (o comando mostrado ao iniciar o modo servidor já inclui).</p>
+        <button id="btnCancelarLogin">Cancelar</button>
+      </div>
+      <div id="erro1" class="erro" hidden></div>
+      <div class="rodape"><button id="btnVoltar1">Cancelar</button><button class="principal" id="btnAvancar1">Continuar</button></div>
+    </div>
+
+    <!-- passo 2: o que montar -->
+    <div class="cartao" id="passo2" hidden>
+      <h2>2. O que você quer montar?</h2>
+      <label class="opcao"><input type="radio" name="oque" value="meu"><div><b>Meu Drive</b><span>O Drive pessoal desta conta.</span></div></label>
+      <label class="opcao"><input type="radio" name="oque" value="equipe" checked><div><b>Drive de equipe (drive compartilhado)</b><span>Uma unidade separada, com espaço próprio.</span></div></label>
+      <div id="blocoDrives" style="margin-left:22px">
+        <label class="campo" id="rotuloDrives">Qual drive de equipe?</label>
+        <p id="drivesCarregando"><span class="gira"></span>Buscando os seus drives de equipe…</p>
+        <div id="listaDrives"></div>
+        <p id="semDrives" class="aviso" hidden>Esta conta não é membro de nenhum drive de equipe.</p>
+      </div>
+      <div id="erro2" class="erro" hidden></div>
+      <div class="rodape"><button id="btnVoltar2">Voltar</button><button class="principal" id="btnAvancar2">Continuar</button></div>
+    </div>
+
+    <!-- passo 3: destino e uso -->
+    <div class="cartao" id="passo3" hidden>
+      <h2 id="titulo3">3. Como o disco vai aparecer?</h2>
+      <label class="campo" for="nomeDisco">Nome do disco</label>
+      <input type="text" id="nomeDisco" maxlength="28">
+      <p class="suave pequeno">É o nome que aparece no computador. Pode ser diferente do nome do drive.</p>
+      <div id="campoLetra"><label class="campo" for="letra">Letra do disco</label><select id="letra"></select></div>
+      <div id="campoPasta" hidden><label class="campo" for="pasta">Pasta onde o drive vai aparecer</label><input type="text" id="pasta" spellcheck="false"></div>
+
+      <label class="campo">Tipo de uso</label>
+      <label class="opcao"><input type="radio" name="perfil" value="padrao" checked><div><b>Padrão (recomendado)</b><span>Abrir, salvar e copiar arquivos no dia a dia. Usa até 10 GB do seu HD como apoio, para as pastas abrirem rápido.</span></div></label>
+      <label class="opcao"><input type="radio" name="perfil" value="grandes"><div><b>Arquivos grandes</b><span>Para abrir vídeo e arquivo pesado direto do disco. Usa até 20 GB do seu HD como apoio.</span></div></label>
+      <label class="opcao"><input type="radio" name="perfil" value="leitura"><div><b>Só leitura</b><span>Só consulta: nada pode ser alterado nem apagado por este disco. Usa até 10 GB do seu HD como apoio.</span></div></label>
+
+      <p style="margin-top:14px" id="linhaAuto"><label><input type="checkbox" id="auto" checked> Montar sozinho quando eu entrar no computador</label></p>
+
+      <details>
+        <summary>Configuração avançada</summary>
+        <p id="linhaRede"><label><input type="checkbox" id="rede"> Aparecer como unidade de rede (em vez de disco fixo)</label></p>
+        <div id="linhaServico" hidden>
+          <p><label><input type="checkbox" id="servico"> <span id="servicoRotulo">Montar como serviço do Windows (para servidor) — experimental</span></label></p>
+          <p class="suave pequeno" id="servicoTexto">O disco sobe com o Windows, antes de alguém entrar, e aparece para todos os usuários deste computador, que podem ler e gravar nele. O Windows pede a permissão de administrador para ligar, desligar e remover. Desligar para e remove o serviço. Use só se este computador funciona como servidor.</p>
+        </div>
+        <h3 style="margin-top:18px">Parâmetros do Rclone</h3>
+        <p class="suave pequeno">Preencha só o que quiser mudar; em branco vale o padrão. Cada caixinha mostra o parâmetro do Rclone e um exemplo do valor esperado.</p>
+        <div id="caixasParams"></div>
+        <label class="campo" for="extras">Outros parâmetros do Rclone (texto livre, opcional)</label>
+        <input type="text" id="extras" spellcheck="false" placeholder="Ex.: --vfs-read-chunk-streams 4">
+        <p class="suave pequeno">Para quem já conhece o Rclone. Use aspas quando o valor tiver espaço. Parâmetro que tem caixinha acima vai na caixinha.</p>
+        <div class="linha" style="margin-top:12px"><button id="btnTestar">Testar a montagem</button><button id="btnComando">Ver o comando completo</button></div>
+        <div id="testeMsg" class="aviso" hidden></div>
+        <pre id="comandoPre" hidden></pre>
+      </details>
+      <div id="erro3" class="erro" hidden></div>
+      <div class="rodape"><button id="btnVoltar3">Voltar</button><button class="principal" id="btnMontar">Montar o disco</button></div>
+    </div>
+
+    <!-- passo 4: pronto -->
+    <div class="cartao" id="passo4" hidden>
+      <h2 id="prontoTitulo">Pronto!</h2>
+      <p id="prontoTexto" class="suave"></p>
+      <div class="rodape"><button id="btnConcluir">Voltar ao início</button><button class="principal" id="btnAbrirNovo">Abrir o disco</button></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function(){
+  // ---------- português e inglês ----------
+  let idioma = 'pt';
+  const EN = {"Subir com o Linux, mesmo sem ninguém entrar (serviço do systemd)": "Start with Linux, even without anyone signing in (systemd service)", "Recomendado para servidor: o disco volta sozinho depois de reiniciar. Desligar para e remove o serviço.": "Recommended for servers: the disk comes back on its own after a reboot. Turning it off stops and removes the service.", " Como você está como root, o disco fica visível para os outros usuários (Plex, Jellyfin).": " Since you are root, the disk is visible to other users (Plex, Jellyfin).", " Se o systemd pedir, o programa mostra o comando para liberar o serviço sem ninguém entrar.": " If systemd needs it, the program shows the command that lets the service run without anyone signing in.", "Serviço do systemd": "systemd service", "Sobe sozinho com o Linux (serviço)": "Starts with Linux on its own (service)", " Ele está como serviço do systemd: sobe sozinho com o computador, mesmo sem ninguém entrar.": " It is set up as a systemd service: it starts with the computer, even without anyone signing in.", "Este programa está num servidor: clique em \"Abrir a página de login\" aqui no seu navegador. Ela só abre se o túnel SSH incluir a porta 53682 (o comando mostrado ao iniciar o modo servidor já inclui).": "This program is running on a server: click \"Open the sign-in page\" here in your browser. It only opens if your SSH tunnel includes port 53682 (the command shown when server mode starts already does).", "O programa sai do computador: os atalhos e a entrada em \"Aplicativos instalados\" são removidos.": "The program leaves this computer: the shortcuts and the \"Installed apps\" entry are removed.", "Remover também os discos, as contas Google e as configurações": "Also remove the disks, the Google accounts and the settings", "Desmarcado: os discos e as contas ficam guardados. Os discos que estão como serviço do Windows continuam funcionando; os outros deixam de subir sozinhos. Se você abrir o Baron Mount de novo, tudo volta como estava.": "Unchecked: disks and accounts are kept. Disks set up as a Windows service keep working; the others stop starting on their own. If you open Baron Mount again, everything comes back as it was.", "Marcado: todos os discos são desligados e removidos (os que estão como serviço do Windows pedem a permissão de administrador), as contas Google saem deste computador e a pasta do programa é apagada, com o cache e os registros.": "Checked: all disks are turned off and removed (those set up as a Windows service ask for administrator permission), the Google accounts leave this computer and the program folder is deleted, with its cache and logs.", "Instalado neste computador (versão ": "Installed on this computer (version ", "Instalar o Baron Mount neste computador": "Install Baron Mount on this computer", "Cria atalho no Menu Iniciar e na Área de Trabalho e coloca o programa em \"Aplicativos instalados\". Não pede administrador. Sem instalar, ele também funciona direto deste arquivo.": "Adds a shortcut to the Start menu and the desktop and puts the program in \"Installed apps\". No administrator needed. Without installing, it also works straight from this file.", "Instalar": "Install", "Atualizar a instalação": "Update the installation", "Está instalada a versão ": "Installed version: ", ". Este arquivo é a versão ": ". This file is version ", "Atualizar": "Update", "Instalando…": "Installing…", "O Baron Mount foi instalado neste computador: tem atalho no Menu Iniciar e na Área de Trabalho. Para desinstalar, use \"Aplicativos instalados\" do Windows.": "Baron Mount was installed on this computer: there is a shortcut in the Start menu and on the desktop. To uninstall it, use Windows \"Installed apps\".", "Desinstalar o Baron Mount": "Uninstall Baron Mount", "O programa vai desligar e remover todos os discos (os que estão como serviço do Windows pedem a permissão de administrador), desconectar as contas Google deste computador e apagar a pasta do programa, com o cache e os registros.": "The program will turn off and remove all disks (those set up as a Windows service ask for administrator permission), disconnect the Google accounts from this computer and delete the program folder, with its cache and logs.", "Os arquivos continuam nos seus drives. O WinFsp continua instalado, porque outros programas podem usar.": "Your files stay in your drives. WinFsp stays installed, because other programs may use it.", "Desinstalar": "Uninstall", "Desinstalando…": "Uninstalling…", "Pronto": "Done", "O Baron Mount foi desinstalado. Pode fechar esta janela.": "Baron Mount was uninstalled. You can close this window.", "discos montados": "disks mounted", "contas Google": "Google accounts", "versão do Rclone": "Rclone version", "Padrão": "Standard", "Conta": "Account", "Pasta": "Folder", " em uso, limite ": " in use, limit ", "até ": "up to ", "Serviço do Windows": "Windows service", "Liga ao entrar no computador": "Starts when you sign in", "Liga pelo programa": "Turned on in the app", "Unidade de rede": "Network drive", "Parâmetros próprios": "Custom options", " disco(s) desta conta": " disk(s) from this account", " instalado": " installed", " falta instalar": " not installed", "versão ": "version ", "Pasta do programa: ": "Program folder: ", "Sobre": "About", "Monta o Meu Drive ou um drive de equipe como um disco, usando o Rclone. Os arquivos continuam no drive; o disco mostra o que está na nuvem.": "Mounts My Drive or a shared drive as a disk, using Rclone. Your files stay in the drive; the disk shows what is in the cloud.", " Ele está como serviço do Windows: sobe sozinho com o computador, mesmo antes de alguém entrar.": " It is set up as a Windows service: it starts with the computer, even before anyone signs in.", "Seu drive como um disco do computador": "Your drive as a disk on your computer", "1. Qual conta Google?": "1. Which Google account?", "2. O que você quer montar?": "2. What do you want to mount?", "3. Como o disco vai aparecer?": "3. How will the disk appear?", "Abre o navegador para você entrar e autorizar. A senha é digitada no site do Google, nunca aqui.": "Opens the browser so you can sign in and allow access. You type your password on Google's site, never here.", "Abrir a página de login": "Open the sign-in page", "Abrir o disco": "Open the disk", "Abrir, salvar e copiar arquivos no dia a dia. Usa até 10 GB do seu HD como apoio, para as pastas abrirem rápido.": "Open, save and copy files day to day. Uses up to 10 GB of your hard drive as support, so folders open fast.", "Aparecer como unidade de rede (em vez de disco fixo)": "Show as a network drive (instead of a fixed disk)", "Arquivos grandes": "Large files", "Buscando os seus drives de equipe…": "Looking for your shared drives…", "Cancelar": "Cancel", "Chave de acesso ao Google": "Google access key", "Chave secreta": "Client secret", "Cole o caminho da pasta (ou do arquivo). Discos que já estão montados só passam a usar o outro Rclone depois de desligar e ligar.": "Paste the path of the folder (or of the file). Disks already mounted only switch to the other Rclone after you turn them off and on.", "Cole o caminho da pasta (ou do arquivo). O programa usa esse Rclone em vez de baixar outro.": "Paste the path of the folder (or of the file). The program uses this Rclone instead of downloading another one.", "Configuração avançada": "Advanced settings", "Configurações": "Settings", "Contas Google conectadas": "Connected Google accounts", "Continuar": "Continue", "Desligue os discos antes: eles usam o Rclone dessa pasta. O programa copia, confere e só então apaga o antigo.": "Turn off the disks first: they use the Rclone in this folder. The program copies, checks, and only then deletes the old one.", "Drive de equipe (drive compartilhado)": "Shared drive", "Entrar em uma conta Google": "Sign in to a Google account", "Esta conta não é membro de nenhum drive de equipe.": "This account is not a member of any shared drive.", "Ex.: --vfs-read-chunk-streams 4": "E.g.: --vfs-read-chunk-streams 4", "Ex.: Conta do estúdio": "E.g.: Studio account", "Guardar o Rclone em outra pasta": "Keep Rclone in another folder", "ID do cliente": "Client ID", "ID do cliente e chave secreta criados no Google Cloud, tipo \"App para computador\".": "Client ID and client secret created in Google Cloud, type \"Desktop app\".", "Já tenho o Rclone instalado": "I already have Rclone installed", "Letra do disco": "Drive letter", "Mais simples. O Rclone avisa que essa chave compartilhada será desligada durante 2026; quando isso acontecer será preciso usar uma chave própria.": "Simplest. Rclone warns that this shared key will be turned off during 2026; when that happens you will need your own key.", "Meu Drive": "My Drive", "Montar como serviço do Windows (para servidor) — experimental": "Mount as a Windows service (for servers) — experimental", "Montar o disco": "Mount the disk", "Montar sozinho quando eu entrar no computador": "Mount automatically when I sign in to the computer", "Mover o Rclone para outra pasta": "Move Rclone to another folder", "Mover para esta pasta": "Move to this folder", "Nenhum disco criado ainda.": "No disks yet.", "Nenhuma conta conectada. Ela é pedida quando você monta o primeiro drive.": "No account connected. You will be asked for one when you mount your first drive.", "Nome do disco": "Disk name", "O Drive pessoal desta conta.": "This account's personal Drive.", "O assistente baixa dos sites oficiais o que falta. Só precisa fazer uma vez.": "The assistant downloads what is missing from the official sites. You only need to do this once.", "O disco sobe com o Windows, antes de alguém entrar, e aparece para todos os usuários deste computador, que podem ler e gravar nele. O Windows pede a permissão de administrador para ligar, desligar e remover. Desligar para e remove o serviço. Use só se este computador funciona como servidor.": "The disk starts with Windows, before anyone signs in, and shows for every user of this computer, who can read and write to it. Windows asks for administrator permission to turn it on, turn it off and remove it. Turning it off stops and removes the service. Use it only if this computer works as a server.", "O navegador não abriu?": "Browser did not open?", "Outros parâmetros do Rclone (texto livre, opcional)": "Other Rclone parameters (free text, optional)", "Padrão (recomendado)": "Standard (recommended)", "Para abrir vídeo e arquivo pesado direto do disco. Usa até 20 GB do seu HD como apoio.": "To open video and heavy files straight from the disk. Uses up to 20 GB of your hard drive as a buffer.", "Para quem já conhece o Rclone. Use aspas quando o valor tiver espaço. Parâmetro que tem caixinha acima vai na caixinha.": "For people who already know Rclone. Use quotes when a value has spaces. A parameter that has a box above goes in its box.", "Parâmetros do Rclone": "Rclone parameters", "Pasta do Rclone baixado pelo programa": "Folder of the Rclone downloaded by the program", "Pasta onde está o Rclone neste computador": "Folder where Rclone is on this computer", "Pasta onde o Rclone vai ficar": "Folder where Rclone will be kept", "Pasta onde o drive vai aparecer": "Folder where the drive will appear", "Preencha só o que quiser mudar; em branco vale o padrão. Cada caixinha mostra o parâmetro do Rclone e um exemplo do valor esperado.": "Fill in only what you want to change; blank means the default. Each box shows the Rclone parameter and an example of the expected value.", "Preparar agora": "Prepare now", "Preparar o computador": "Prepare the computer", "Pronto!": "Done!", "Qual drive de equipe?": "Which shared drive?", "Rclone em uso": "Rclone in use", "Seus discos": "Your disks", "Só consulta: nada pode ser alterado nem apagado por este disco. Usa até 10 GB do seu HD como apoio.": "View only: nothing can be changed or deleted through this disk. Uses up to 10 GB of your hard drive as support.", "Só leitura": "Read only", "Tenho a minha própria chave": "I have my own key", "Testar a montagem": "Test the mount", "Tipo de uso": "Type of use", "Um nome para lembrar desta conta (opcional)": "A name to remember this account by (optional)", "Uma unidade separada, com espaço próprio.": "A separate drive, with its own storage.", "Usar a chave padrão do Rclone": "Use Rclone's default key", "Usar esta pasta": "Use this folder", "Usar este Rclone": "Use this Rclone", "Usar um Rclone que já está instalado neste computador": "Use an Rclone already installed on this computer", "Ver o comando completo": "Show the full command", "Voltar": "Back", "Voltar ao Rclone do programa": "Go back to the program's Rclone", "Voltar ao início": "Back to start", "É o nome que aparece no computador. Pode ser diferente do nome do drive.": "This is the name shown on the computer. It can be different from the drive name.", "＋ Montar um drive como disco": "＋ Mount a drive as a disk", "Precisa de mais espaço?": "Need more space?", "Conheça o Barão Drivers": "Meet Baron Storage", "Idioma": "Language", " (não vale no modo serviço)": " (not available in service mode)", " (pasta padrão do programa).": " (the program's default folder).", " Ele volta sozinho quando você entrar no computador.": " It comes back on its own when you sign in to the computer.", " Exemplo: ": " Example: ", " Montar sozinho ao entrar no computador": " Mount automatically when I sign in to the computer", " Não mova nem apague esse arquivo depois: os discos usam o Rclone de lá. Evite a pasta Downloads e pastas temporárias.": " Do not move or delete this file later: the disks use the Rclone there. Avoid the Downloads folder and temporary folders.", " arquivo(s) para a nuvem": " file(s) to the cloud", " arquivo(s) sendo enviado(s). Se desligar agora, o envio continua na próxima vez que ligar o disco. Desligar mesmo assim?": " file(s) still uploading. If you turn it off now, the upload continues the next time you turn on the disk. Turn off anyway?", " deste computador? Os arquivos continuam no drive; só o disco deixa de aparecer.": " from this computer? The files stay on the drive; only the disk stops showing.", " preenchido": " filled in", " preenchidos": " filled in", " virou o disco ": " is now disk ", " · atenção: o programa foi testado com ": " · note: the program was tested with ", "\" deste programa?": "\" from this program?", "(padrão)": "(default)", "Abra o programa pelo ícone dele, não por este endereço.": "Open the program from its icon, not from this address.", "Abrindo…": "Opening…", "Abrir": "Open", "Aguarde…": "Please wait…", "Ainda há ": "There are still ", "Aplicando…": "Applying…", "Cancelando…": "Canceling…", "Cole o caminho da pasta onde está o Rclone.": "Paste the path of the folder where Rclone is.", "Conferindo…": "Checking…", "Conta já conectada": "Account already connected", "Desconectando…": "Disconnecting…", "Desconectar": "Disconnect", "Desconectar \"": "Disconnect \"", "Desligando…": "Turning off…", "Desligar": "Turn off", "Editar": "Edit", "Editar o disco ": "Edit disk ", "Ele já aparece no computador como um disco comum. Pode fechar esta janela: o disco continua montado.": "It already shows on the computer as a regular disk. You can close this window: the disk stays mounted.", "Erro ": "Error ", "Escolha um drive de equipe (ou marque Meu Drive).": "Choose a shared drive (or select My Drive).", "Escolha uma conta.": "Choose an account.", "Escreva o caminho completo da pasta.": "Write the full path of the folder.", "Ex.: ": "E.g.: ", "Ex.: /home/voce/barao/rclone": "E.g.: /home/you/baron/rclone", "Ex.: /usr/bin": "E.g.: /usr/bin", "Ex.: C:\\BaronMount\\Rclone": "E.g.: C:\\BaronMount\\Rclone", "Ex.: C:\\rclone": "E.g.: C:\\rclone", "Ligando…": "Turning on…", "Ligar": "Turn on", "Montando o comando…": "Building the command…", "Montando… pode levar até 40 segundos": "Mounting… this can take up to 40 seconds", "Nome para lembrar desta conta:": "Name to remember this account by:", "Não consegui buscar os drives de equipe: ": "Could not fetch the shared drives: ", "Não deu certo: ": "It did not work: ", "Não há letra livre neste computador.": "There is no free drive letter on this computer.", "O Rclone vai ser guardado em: ": "Rclone will be kept in: ", "O assistente foi fechado. Abra o programa de novo.": "The assistant was closed. Open the program again.", "O assistente parou de responder.": "The assistant stopped responding.", "Preparando…": "Preparing…", "Pronto! ": "Done! ", "Pronto: o Rclone fica em ": "Done: Rclone is now in ", "Pronto: o programa passa a usar esse Rclone (": "Done: the program now uses this Rclone (", "Pronto: o programa voltou a usar o Rclone dele.": "Done: the program is back to using its own Rclone.", "Rclone baixado pelo programa: ": "Rclone downloaded by the program: ", "Rclone que você indicou: ": "Rclone you pointed to: ", "Removendo…": "Removing…", "Remover": "Remove", "Remover o disco ": "Remove disk ", "Renomeando…": "Renaming…", "Renomear": "Rename", "Salvar e montar": "Save and mount", "Sobe sozinho com o Windows (serviço)": "Starts with Windows on its own (service)", "Testando… até 40 segundos": "Testing… up to 40 seconds", "Teste aprovado: o disco montou com esses parâmetros e foi desmontado em seguida. Pode salvar.": "Test passed: the disk mounted with these parameters and was unmounted right after. You can save.", "Ver registro": "View log", "Versão ": "Version ", "e-mail ainda não lido": "email not read yet", "enviando ": "uploading ", "falta baixar (site oficial rclone.org)": "not downloaded yet (official site rclone.org)", "falta instalar (é o que cria o disco)": "not installed yet (it is what creates the disk)", "serviço do Windows · ": "Windows service · ", "montado": "mounted", "desligado": "off", "instalado": "installed", "Montar um drive como disco": "Mount a drive as a disk"};
+  const REV = {}; Object.keys(EN).forEach(k => { REV[EN[k]] = k; });
+  const t = s => (idioma === 'en' && EN[s] !== undefined) ? EN[s] : s;
+  // troca os textos fixos da página (e os já desenhados que tenham tradução)
+  function traduzirPagina(){
+    const original = x => REV[x] !== undefined ? REV[x] : x;
+    const andar = n => {
+      if (n.nodeType === 3) {
+        const bruto = n.nodeValue, txt = bruto.trim();
+        if (!txt) return;
+        const alvo = t(original(txt));
+        if (alvo !== txt) n.nodeValue = bruto.replace(txt, alvo);
+      } else if (n.nodeType === 1 && !['SCRIPT', 'STYLE', 'PRE', 'CODE', 'svg'].includes(n.nodeName)) {
+        if (n.placeholder) n.placeholder = t(original(n.placeholder));
+        n.childNodes.forEach(andar);
+      }
+    };
+    andar(document.body);
+    document.title = 'Baron Mount';
+    document.documentElement.lang = idioma === 'en' ? 'en' : 'pt-BR';
+    $('idiomaPT').className = idioma === 'pt' ? 'ativo' : '';
+    $('idiomaEN').className = idioma === 'en' ? 'ativo' : '';
+  }
+  const token = (location.hash.match(/t=([a-f0-9]+)/)||[])[1] || '';
+  const $ = id => document.getElementById(id);
+  const mostrar = (e, sim) => { e.hidden = !sim; };
+  let est = null, assist = null, novoId = null, parado = false;
+  let modoDesinstalar = /[#&]d=1/.test(location.hash);
+
+  async function api(metodo, caminho, corpo){
+    const r = await fetch(caminho, {method: metodo, headers: {'X-Barao-Token': token, 'Content-Type': 'application/json'},
+      body: metodo === 'POST' ? JSON.stringify(corpo || {}) : undefined});
+    let j = {};
+    try { j = await r.json(); } catch(e) {}
+    if (!r.ok) throw new Error(j.erro || (t('Erro ') + r.status));
+    return j;
+  }
+  function el(tag, props, filhos){
+    const e = document.createElement(tag);
+    for (const k in (props||{})) { if (k === 'texto') e.textContent = props[k]; else if (k === 'classe') e.className = props[k]; else e[k] = props[k]; }
+    (filhos||[]).forEach(f => e.appendChild(f));
+    return e;
+  }
+  // todo botão responde ao clique e trava o segundo clique
+  async function comBotao(btn, textoOcupado, fn){
+    if (btn.disabled) return;
+    const antes = btn.textContent;
+    btn.disabled = true; btn.textContent = textoOcupado;
+    try { await fn(); } finally { btn.disabled = false; btn.textContent = antes; }
+  }
+  function erroEm(id, msg){ const e = $(id); e.textContent = msg || ''; mostrar(e, !!msg); }
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+
+  // ---------- tela inicial ----------
+  async function atualizar(){
+    try {
+      est = await api('GET', '/api/estado');
+      parado = false; erroEm('erroGeral', '');
+    } catch(e) {
+      if (!parado) erroEm('erroGeral', t('O assistente foi fechado. Abra o programa de novo.'));
+      parado = true; return;
+    }
+    if (est.idioma && est.idioma !== idioma) { idioma = est.idioma; catalogo = null; }
+    if (modoDesinstalar) { mostrar($('telaInicio'), false); mostrar($('telaAssistente'), false); mostrar($('telaDesinstalar'), true); explicarDesinst(); traduzirPagina(); return; }
+    $('versao').textContent = t('Versão ') + est.versao + (est.rcloneVersao ? ' · Rclone ' + est.rcloneVersao : '');
+    const pronto = est.rcloneOk && est.componenteOk;
+    mostrar($('cartaoPreparo'), !pronto);
+    mostrar($('blocoDiscos'), pronto);
+    $('linhaRclone').innerHTML = ''; $('linhaComp').innerHTML = '';
+    $('linhaRclone').append(el('span', {classe: est.rcloneOk ? 'ok' : 'falta', texto: est.rcloneOk ? '✓ ' : '• '}), document.createTextNode('Rclone: ' + (est.rcloneOk ? t('instalado') : t('falta baixar (site oficial rclone.org)'))));
+    $('linhaComp').append(el('span', {classe: est.componenteOk ? 'ok' : 'falta', texto: est.componenteOk ? '✓ ' : '• '}), document.createTextNode(est.componente + ': ' + (est.componenteOk ? t('instalado') : t('falta instalar (é o que cria o disco)'))));
+    const win = est.sistema === 'windows';
+    $('rcloneInfo').textContent = (est.rcloneProprio ? t('Rclone que você indicou: ') : t('Rclone baixado pelo programa: ')) + est.rcloneCaminho + (est.rcloneVersao ? ' (' + est.rcloneVersao + ')' : '') +
+      (est.rcloneVersao && est.rcloneVersao !== est.rcloneTestada ? t(' · atenção: o programa foi testado com ') + est.rcloneTestada : '');
+    mostrar($('btnRcloneProg'), est.rcloneProprio);
+    ['rcloneCaminho1', 'rcloneCaminho2'].forEach(i => { $(i).placeholder = win ? t('Ex.: C:\\rclone') : t('Ex.: /usr/bin'); });
+    const avisoPasta = t(' Não mova nem apague esse arquivo depois: os discos usam o Rclone de lá. Evite a pasta Downloads e pastas temporárias.');
+    $('linhaPastaRclone').textContent = t('O Rclone vai ser guardado em: ') + est.pastaRclone + '.' + avisoPasta;
+    $('pastaInfo').textContent = est.pastaRclone + (est.pastaRclone === est.pastaRclonePadrao ? t(' (pasta padrão do programa).') : '.') + avisoPasta;
+    ['pastaRclone1', 'pastaRclone2'].forEach(i => { $(i).placeholder = win ? t('Ex.: C:\\BaronMount\\Rclone') : t('Ex.: /home/voce/barao/rclone'); });
+    $('rDiscos').textContent = est.montagens.filter(m => m.ativo).length + ' / ' + est.montagens.length;
+    $('rContas').textContent = est.contas.length;
+    $('rRclone').textContent = est.rcloneVersao || '—';
+    $('rComp').textContent = est.componenteOk ? '✓' : '•';
+    $('rCompNome').textContent = est.componente + (est.componenteOk ? t(' instalado') : t(' falta instalar'));
+    $('sobreVersao').textContent = t('versão ') + est.versao;
+    $('sobrePasta').textContent = t('Pasta do programa: ') + (est.pastaApp || '');
+    desenharInstalacao();
+    if (assist) { traduzirPagina(); return; }
+    desenharDiscos(); desenharContas();
+    traduzirPagina();
+  }
+  async function usarRclone(inputId, msgId, btn, caminho){
+    await comBotao(btn, t('Conferindo…'), async () => {
+      erroEm('erroGeral', ''); mostrar($(msgId), false);
+      try {
+        const j = await api('POST', '/api/rclone/proprio', {Caminho: caminho});
+        $(msgId).textContent = j.aviso || (caminho ? t('Pronto: o programa passa a usar esse Rclone (') + j.versao + ').' : t('Pronto: o programa voltou a usar o Rclone dele.'));
+        mostrar($(msgId), true);
+        if (caminho) $(inputId).value = '';
+      } catch(e) { $(msgId).textContent = e.message; mostrar($(msgId), true); }
+      await atualizar();
+    });
+  }
+  function indicarRclone(inputId, msgId, btn){
+    const v = $(inputId).value.trim();
+    if (!v) { $(msgId).textContent = t('Cole o caminho da pasta onde está o Rclone.'); mostrar($(msgId), true); return; }
+    usarRclone(inputId, msgId, btn, v);
+  }
+  $('btnUsarRclone1').onclick = () => indicarRclone('rcloneCaminho1', 'rcloneMsg1', $('btnUsarRclone1'));
+  $('btnUsarRclone2').onclick = () => indicarRclone('rcloneCaminho2', 'rcloneMsg2', $('btnUsarRclone2'));
+  async function mudarPasta(inputId, msgId, btn){
+    const v = $(inputId).value.trim();
+    if (!v) { $(msgId).textContent = t('Escreva o caminho completo da pasta.'); mostrar($(msgId), true); return; }
+    await comBotao(btn, t('Aplicando…'), async () => {
+      try { const j = await api('POST', '/api/rclone/pasta', {Pasta: v}); $(msgId).textContent = t('Pronto: o Rclone fica em ') + j.pasta + '.'; $(inputId).value = ''; }
+      catch(e) { $(msgId).textContent = e.message; }
+      mostrar($(msgId), true);
+      await atualizar();
+    });
+  }
+  $('btnPasta1').onclick = () => mudarPasta('pastaRclone1', 'pastaMsg1', $('btnPasta1'));
+  $('btnPasta2').onclick = () => mudarPasta('pastaRclone2', 'pastaMsg2', $('btnPasta2'));
+  $('btnRcloneProg').onclick = () => usarRclone('rcloneCaminho2', 'rcloneMsg2', $('btnRcloneProg'), '');
+  function rotuloConta(nome){ const c = (est.contas||[]).find(x => x.nome === nome); return c ? c.rotulo : nome; }
+  function tamanho(b){
+    const u = ['B', 'KB', 'MB', 'GB', 'TB']; let i = 0; b = b || 0;
+    while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+    const n = b >= 10 || i === 0 ? Math.round(b).toString() : b.toFixed(1);
+    return (idioma === 'en' ? n : n.replace('.', ',')) + ' ' + u[i];
+  }
+  const nomePerfil = p => p === 'grandes' ? t('Arquivos grandes') : p === 'leitura' ? t('Só leitura') : t('Padrão');
+  // como no AnyDesk: roda direto do arquivo e só instala se a pessoa pedir
+  function desenharInstalacao(){
+    const i = est.instalacao || {};
+    const precisa = i.possivel && (!i.versao || cmpVersao(i.versao, i.estaVersao) < 0);
+    mostrar($('cartaoInstalar'), !!precisa);
+    mostrar($('sobreInstalado'), !!(i.possivel && i.versao));
+    if (i.versao) $('sobreInstTexto').textContent = t('Instalado neste computador (versão ') + i.versao + ').';
+    if (!precisa) return;
+    if (!i.versao) {
+      $('instTitulo').textContent = t('Instalar o Baron Mount neste computador');
+      $('instTexto').textContent = t('Cria atalho no Menu Iniciar e na Área de Trabalho e coloca o programa em "Aplicativos instalados". Não pede administrador. Sem instalar, ele também funciona direto deste arquivo.');
+      if (!$('btnInstalar').disabled) $('btnInstalar').textContent = t('Instalar');
+    } else {
+      $('instTitulo').textContent = t('Atualizar a instalação');
+      $('instTexto').textContent = t('Está instalada a versão ') + i.versao + t('. Este arquivo é a versão ') + i.estaVersao + '.';
+      if (!$('btnInstalar').disabled) $('btnInstalar').textContent = t('Atualizar');
+    }
+  }
+  function cmpVersao(a, b){
+    const x = a.split('.').map(Number), y = b.split('.').map(Number);
+    for (let k = 0; k < Math.max(x.length, y.length); k++) { const d = (x[k]||0) - (y[k]||0); if (d) return d < 0 ? -1 : 1; }
+    return 0;
+  }
+  function desenharDiscos(){
+    const box = $('listaDiscos'); box.innerHTML = '';
+    const win = est.sistema === 'windows';
+    mostrar($('semDiscos'), est.montagens.length === 0);
+    est.montagens.forEach(m => {
+      const conta = (est.contas||[]).find(x => x.nome === m.conta);
+      const letra = win && /^[A-Z]:$/.test(m.destino) ? m.destino : '📁';
+      const estado = m.ativo ? (m.envios > 0 ? t('enviando ') + m.envios + t(' arquivo(s) para a nuvem') : t('montado')) : t('desligado');
+      const topo = el('div', {classe: 'disco-topo'}, [
+        el('div', {classe: 'letra' + (m.ativo ? '' : ' off'), texto: letra}),
+        el('div', {classe: 'cresce'}, [
+          el('div', {classe: 'disco-nome', texto: m.nome}),
+          el('div', {classe: 'estado'}, [el('span', {classe: 'ponto' + (m.ativo ? ' on' : '')}), document.createTextNode(estado)])
+        ])
+      ]);
+      const info = el('dl', {classe: 'info'});
+      const linha = (k, v) => { info.append(el('dt', {texto: t(k)}), el('dd', {texto: v})); };
+      linha('Drive', m.driveNome);
+      linha('Conta', conta ? (conta.email && conta.email !== conta.rotulo ? conta.rotulo + ' · ' + conta.email : conta.rotulo) : m.conta);
+      if (letra === '📁') linha('Pasta', m.destino);
+      const limite = (m.params && m.params['--vfs-cache-max-size']) || (m.perfil === 'grandes' ? '20G' : '10G');
+      if (m.ativo && m.cacheUsado >= 0) linha('Cache', tamanho(m.cacheUsado) + t(' em uso, limite ') + limite);
+      else linha('Cache', t('até ') + limite);
+      const chips = el('div', {classe: 'chips'}, [el('span', {classe: 'chip', texto: nomePerfil(m.perfil)})]);
+      chips.append(el('span', {classe: 'chip' + (m.servico ? ' ouro' : ''), texto: m.servico ? nomeServicoSO() : m.auto ? t('Liga ao entrar no computador') : t('Liga pelo programa')}));
+      if (m.rede) chips.append(el('span', {classe: 'chip', texto: t('Unidade de rede')}));
+      if (m.params && Object.keys(m.params).length || m.extras) chips.append(el('span', {classe: 'chip', texto: t('Parâmetros próprios')}));
+      const bAbrir = el('button', {classe: 'azul', texto: t('Abrir')}); bAbrir.hidden = !m.ativo || est.servidor;
+      bAbrir.onclick = () => comBotao(bAbrir, t('Abrindo…'), async () => { try { await api('POST', '/api/montagem/abrir', {id: m.id}); await espera(900); } catch(e) { erroEm('erroGeral', e.message); } });
+      const bLiga = el('button', {texto: m.ativo ? t('Desligar') : t('Ligar')});
+      bLiga.onclick = () => comBotao(bLiga, m.ativo ? t('Desligando…') : t('Ligando…'), async () => {
+        if (m.ativo && m.envios > 0 && !confirm(t('Ainda há ') + m.envios + t(' arquivo(s) sendo enviado(s). Se desligar agora, o envio continua na próxima vez que ligar o disco. Desligar mesmo assim?'))) return;
+        try { await api('POST', m.ativo ? '/api/montagem/desligar' : '/api/montagem/ligar', {id: m.id}); erroEm('erroGeral', ''); } catch(e) { erroEm('erroGeral', e.message); }
+        await atualizar();
+      });
+      const bEdit = el('button', {texto: t('Editar')});
+      bEdit.onclick = () => comBotao(bEdit, t('Abrindo…'), async () => abrirEdicao(m));
+      const bRem = el('button', {classe: 'perigo', texto: t('Remover')});
+      bRem.onclick = () => comBotao(bRem, t('Removendo…'), async () => {
+        if (!confirm(t('Remover o disco ') + m.destino + t(' deste computador? Os arquivos continuam no drive; só o disco deixa de aparecer.'))) return;
+        try { await api('POST', '/api/montagem/remover', {id: m.id}); } catch(e) { erroEm('erroGeral', e.message); }
+        await atualizar();
+      });
+      const chk = el('input', {type: 'checkbox', checked: m.auto});
+      chk.onchange = async () => { chk.disabled = true; try { await api('POST', '/api/montagem/auto', {id: m.id, auto: chk.checked}); } catch(e) { erroEm('erroGeral', e.message); } chk.disabled = false; await atualizar(); };
+      const auto = m.servico ? el('span', {classe: 'suave pequeno', texto: est.sistema === 'windows' ? t('Sobe sozinho com o Windows (serviço)') : t('Sobe sozinho com o Linux (serviço)')})
+        : el('label', {classe: 'suave pequeno'}, [chk, document.createTextNode(t(' Montar sozinho ao entrar no computador'))]);
+      const bLog = el('button', {classe: 'link', texto: t('Ver registro')});
+      const pre = el('pre'); pre.hidden = true;
+      bLog.onclick = async () => { if (!pre.hidden) { pre.hidden = true; return; } try { const j = await api('GET', '/api/log?id=' + m.id); pre.textContent = j.log || '(vazio)'; } catch(e) { pre.textContent = e.message; } pre.hidden = false; };
+      box.appendChild(el('div', {classe: 'cartao'}, [topo, info, chips,
+        el('div', {classe: 'acoes'}, [bAbrir, bLiga, bEdit, bRem]),
+        el('div', {classe: 'disco-pe'}, [auto, bLog]), pre]));
+    });
+  }
+  function desenharContas(){
+    const box = $('listaContas'); box.innerHTML = '';
+    mostrar($('semContas'), est.contas.length === 0);
+    est.contas.forEach(c => {
+      const b = el('button', {classe: 'perigo', texto: t('Desconectar')});
+      b.onclick = () => comBotao(b, t('Desconectando…'), async () => {
+        if (!confirm(t('Desconectar "') + c.rotulo + t('" deste programa?'))) return;
+        try { await api('POST', '/api/conta/remover', {nome: c.nome}); erroEm('erroGeral', ''); } catch(e) { erroEm('erroGeral', e.message); }
+        await atualizar();
+      });
+      const bRen = el('button', {texto: t('Renomear')});
+      bRen.onclick = () => comBotao(bRen, t('Renomeando…'), async () => {
+        const novo = prompt(t('Nome para lembrar desta conta:'), c.rotulo);
+        if (novo === null || !novo.trim()) return;
+        try { await api('POST', '/api/conta/renomear', {Nome: c.nome, Rotulo: novo}); erroEm('erroGeral', ''); } catch(e) { erroEm('erroGeral', e.message); }
+        await atualizar();
+      });
+      const usados = est.montagens.filter(m => m.conta === c.nome).length;
+      const linhas = [el('b', {texto: c.rotulo})];
+      if (c.email !== c.rotulo) linhas.push(el('div', {classe: 'suave pequeno', texto: c.email || t('e-mail ainda não lido')}));
+      linhas.push(el('div', {classe: 'suave pequeno', texto: usados + t(' disco(s) desta conta')}));
+      box.appendChild(el('div', {classe: 'cartao conta'}, [el('div', {}, linhas), el('div', {classe: 'acoes'}, [bRen, b])]));
+    });
+  }
+
+  $('btnPreparar').onclick = () => comBotao($('btnPreparar'), t('Preparando…'), async () => {
+    erroEm('preparoErro', '');
+    try { await api('POST', '/api/preparar'); } catch(e) { erroEm('preparoErro', e.message); return; }
+    mostrar($('preparoAndamento'), true);
+    for (;;) {
+      await espera(700);
+      let tk; try { tk = await api('GET', '/api/tarefa'); } catch(e) { break; }
+      $('preparoPasso').textContent = tk.passo;
+      if (!tk.rodando) { if (tk.erro) erroEm('preparoErro', tk.erro); break; }
+    }
+    mostrar($('preparoAndamento'), false);
+    await atualizar();
+  });
+
+  // ---------- assistente ----------
+  async function mudarIdioma(novo){
+    if (novo === idioma) return;
+    idioma = novo;
+    try { await api('POST', '/api/idioma', {Idioma: novo}); } catch(e) {}
+    catalogo = null;
+    if (assist && $('caixasParams').childElementCount) {
+      const valores = lerParams();
+      await carregarCatalogo(); desenharParams(valores); ajustarServicoUI();
+    }
+    traduzirPagina();
+    await atualizar();
+  }
+  const TXT_MANTER = 'Desmarcado: os discos e as contas ficam guardados. Os discos que estão como serviço do Windows continuam funcionando; os outros deixam de subir sozinhos. Se você abrir o Baron Mount de novo, tudo volta como estava.';
+  const TXT_TUDO = 'Marcado: todos os discos são desligados e removidos (os que estão como serviço do Windows pedem a permissão de administrador), as contas Google saem deste computador e a pasta do programa é apagada, com o cache e os registros.';
+  function explicarDesinst(){ $('desinstExplica').textContent = t($('desinstTudo').checked ? TXT_TUDO : TXT_MANTER); }
+  $('desinstTudo').onchange = explicarDesinst;
+  $('btnInstalar').onclick = () => comBotao($('btnInstalar'), t('Instalando…'), async () => {
+    erroEm('instMsg', '');
+    try { await api('POST', '/api/instalar'); mostrar($('avisoInstalado'), true); } catch(e) { erroEm('instMsg', e.message); }
+    await atualizar();
+  });
+  $('btnAbrirDesinst').onclick = () => { modoDesinstalar = true; atualizar(); };
+  $('btnNaoDesinst').onclick = () => { if (/[#&]d=1/.test(location.hash)) { window.close(); return; } modoDesinstalar = false; mostrar($('telaDesinstalar'), false); mostrar($('telaInicio'), true); atualizar(); };
+  $('btnDesinst').onclick = () => comBotao($('btnDesinst'), t('Desinstalando…'), async () => {
+    erroEm('desinstErro', '');
+    try { await api('POST', '/api/desinstalar', {Tudo: $('desinstTudo').checked}); } catch(e) { erroEm('desinstErro', e.message); return; }
+    parado = true; mostrar($('desinstPergunta'), false); mostrar($('desinstFeito'), true);
+  });
+  $('idiomaPT').onclick = () => mudarIdioma('pt');
+  $('idiomaEN').onclick = () => mudarIdioma('en');
+  $('btnSite').onclick = () => {
+    if (est && est.servidor) { window.open(est.urlSite, '_blank', 'noopener'); return; } // num servidor, abre no navegador de quem está usando
+    comBotao($('btnSite'), t('Abrindo…'), async () => { try { await api('POST', '/api/site'); } catch(e) {} await espera(900); });
+  };
+
+  function irPasso(n){
+    [1,2,3,4].forEach(i => { mostrar($('passo' + i), i === n); $('pp' + i).className = i <= n ? 'f' : ''; });
+    traduzirPagina();
+    window.scrollTo(0, 0);
+  }
+  function fecharAssistente(){ assist = null; mostrar($('telaAssistente'), false); mostrar($('telaInicio'), true); atualizar(); }
+
+  $('btnNovo').onclick = () => comBotao($('btnNovo'), t('Abrindo…'), async () => {
+    assist = {conta: null, driveId: '', driveNome: ''};
+    $('titulo3').textContent = '3. Como o disco vai aparecer?'; $('btnMontar').textContent = 'Montar o disco'; $('btnVoltar3').textContent = 'Voltar';
+    $('extras').value = ''; $('rede').checked = false; $('auto').checked = true; $('servico').checked = false;
+    mostrar($('testeMsg'), false); mostrar($('comandoPre'), false);
+    await carregarCatalogo(); desenharParams({}); ajustarServicoUI();
+    document.querySelector('input[name=perfil][value=padrao]').checked = true;
+    mostrar(document.querySelector('.passos'), true);
+    mostrar($('telaInicio'), false); mostrar($('telaAssistente'), true);
+    const box = $('contasExistentes'); box.innerHTML = '';
+    est.contas.forEach((c, i) => {
+      const r = el('input', {type: 'radio', name: 'conta', value: c.nome, checked: i === 0});
+      r.onchange = verFormNova;
+      box.appendChild(el('label', {classe: 'opcao'}, [r, el('div', {}, [el('b', {texto: c.rotulo}), el('span', {texto: (c.email && c.email !== c.rotulo) ? c.email : t('Conta já conectada')})])]));
+    });
+    $('optNova').checked = est.contas.length === 0;
+    mostrar($('escolhaChave'), !est.chaveEmbutida);
+    erroEm('erro1', ''); mostrar($('loginAndamento'), false);
+    verFormNova(); irPasso(1);
+  });
+  function contaEscolhida(){ const r = document.querySelector('input[name=conta]:checked'); return r ? r.value : ''; }
+  function verFormNova(){ mostrar($('formNova'), contaEscolhida() === '__nova'); mostrar($('camposChave'), (document.querySelector('input[name=chave]:checked')||{}).value === 'propria'); }
+  $('optNova').onchange = verFormNova;
+  document.querySelectorAll('input[name=chave]').forEach(r => r.onchange = verFormNova);
+  $('btnVoltar1').onclick = fecharAssistente;
+  $('btnCancelarLogin').onclick = () => comBotao($('btnCancelarLogin'), t('Cancelando…'), async () => { try { await api('POST', '/api/tarefa/cancelar'); } catch(e) {} await espera(800); });
+
+  $('btnAvancar1').onclick = () => comBotao($('btnAvancar1'), t('Aguarde…'), async () => {
+    erroEm('erro1', '');
+    const escolha = contaEscolhida();
+    if (!escolha) { erroEm('erro1', t('Escolha uma conta.')); return; }
+    if (escolha !== '__nova') { assist.conta = escolha; return abrirPasso2(); }
+    const modo = est.chaveEmbutida ? 'embutida' : document.querySelector('input[name=chave]:checked').value;
+    try {
+      await api('POST', '/api/conta/nova', {Rotulo: $('rotulo').value, Modo: modo, ClientID: $('cid').value, ClientSecret: $('csec').value});
+    } catch(e) { erroEm('erro1', e.message); return; }
+    mostrar($('loginAndamento'), true); mostrar($('loginLinkBox'), false);
+    let fim = null;
+    for (;;) {
+      await espera(800);
+      let tk; try { tk = await api('GET', '/api/tarefa'); } catch(e) { fim = {erro: t('O assistente parou de responder.')}; break; }
+      $('loginPasso').textContent = tk.passo;
+      if (tk.login) { const lk = tk.login; mostrar($('loginLinkBox'), true); mostrar($('loginServidor'), !!est.servidor); $('loginLink').onclick = () => window.open(lk, '_blank', 'noopener'); }
+      if (!tk.rodando) { fim = tk; break; }
+    }
+    mostrar($('loginAndamento'), false);
+    if (fim.erro) { erroEm('erro1', t('Não deu certo: ') + fim.erro); return; }
+    $('csec').value = '';
+    assist.conta = fim.resultado;
+    est = await api('GET', '/api/estado');
+    return abrirPasso2();
+  });
+
+  async function abrirPasso2(){
+    irPasso(2); erroEm('erro2', '');
+    document.querySelector('input[name=oque][value=equipe]').checked = true;
+    await carregarDrives();
+  }
+  async function carregarDrives(){
+    const lista = $('listaDrives'); lista.innerHTML = '';
+    mostrar($('semDrives'), false); mostrar($('drivesCarregando'), true); mostrar($('blocoDrives'), true);
+    try {
+      const j = await api('GET', '/api/drives?conta=' + encodeURIComponent(assist.conta));
+      j.drives.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+      j.drives.forEach((d, i) => {
+        const r = el('input', {type: 'radio', name: 'drive', value: d.id, checked: i === 0});
+        r.dataset.nome = d.name;
+        lista.appendChild(el('label', {classe: 'opcao'}, [r, el('div', {}, [el('b', {texto: d.name})])]));
+      });
+      mostrar($('semDrives'), j.drives.length === 0);
+    } catch(e) { erroEm('erro2', t('Não consegui buscar os drives de equipe: ') + e.message); }
+    mostrar($('drivesCarregando'), false);
+  }
+  document.querySelectorAll('input[name=oque]').forEach(r => r.onchange = () => mostrar($('blocoDrives'), document.querySelector('input[name=oque]:checked').value === 'equipe'));
+  $('btnVoltar2').onclick = () => irPasso(1);
+  $('btnAvancar2').onclick = () => comBotao($('btnAvancar2'), t('Aguarde…'), async () => {
+    erroEm('erro2', '');
+    if (document.querySelector('input[name=oque]:checked').value === 'meu') { assist.driveId = ''; assist.driveNome = 'Meu Drive'; }
+    else {
+      const r = document.querySelector('input[name=drive]:checked');
+      if (!r) { erroEm('erro2', t('Escolha um drive de equipe (ou marque Meu Drive).')); return; }
+      assist.driveId = r.value; assist.driveNome = r.dataset.nome;
+    }
+    const win = est.sistema === 'windows';
+    mostrar($('campoLetra'), win); mostrar($('campoPasta'), !win); mostrar($('linhaRede'), win); prepararOpcoesServico();
+    let sug = ''; try { sug = (await api('GET', '/api/sugestao?nome=' + encodeURIComponent(assist.driveNome))).destino; } catch(e) {}
+    if (win) {
+      est = await api('GET', '/api/estado');
+      const sel = $('letra'); sel.innerHTML = '';
+      (est.letras || []).forEach(l => sel.appendChild(el('option', {value: l, texto: l, selected: l === sug})));
+      if (!(est.letras || []).length) { erroEm('erro2', t('Não há letra livre neste computador.')); return; }
+    } else { $('pasta').value = sug; }
+    $('nomeDisco').value = assist.driveNome.slice(0, 28);
+    erroEm('erro3', ''); irPasso(3);
+  });
+
+  async function abrirEdicao(m){
+    try { est = await api('GET', '/api/estado'); } catch(e) { erroEm('erroGeral', e.message); return; }
+    assist = {editar: m.id};
+    const win = est.sistema === 'windows';
+    mostrar($('telaInicio'), false); mostrar($('telaAssistente'), true); mostrar(document.querySelector('.passos'), false);
+    mostrar($('campoLetra'), win); mostrar($('campoPasta'), !win); mostrar($('linhaRede'), win); prepararOpcoesServico();
+    $('servico').checked = !!m.servico;
+    if (win) {
+      const sel = $('letra'); sel.innerHTML = '';
+      const letras = (est.letras || []).slice(); if (!letras.includes(m.destino)) letras.push(m.destino); letras.sort();
+      letras.forEach(l => sel.appendChild(el('option', {value: l, texto: l, selected: l === m.destino})));
+    } else { $('pasta').value = m.destino; }
+    (document.querySelector('input[name=perfil][value=' + m.perfil + ']') || {}).checked = true;
+    $('auto').checked = m.auto; $('rede').checked = m.rede; $('extras').value = m.extras || '';
+    mostrar($('testeMsg'), false); mostrar($('comandoPre'), false);
+    await carregarCatalogo(); desenharParams(m.params || {}); ajustarServicoUI();
+    $('nomeDisco').value = m.nome || m.driveNome;
+    $('titulo3').textContent = t('Editar o disco ') + (m.nome || m.driveNome) + ' (' + m.destino + ')';
+    $('btnMontar').textContent = t('Salvar e montar'); $('btnVoltar3').textContent = 'Cancelar';
+    erroEm('erro3', ''); [1,2,4].forEach(i => mostrar($('passo' + i), false)); mostrar($('passo3'), true); window.scrollTo(0, 0);
+    traduzirPagina();
+  }
+  let catalogo = null;
+  async function carregarCatalogo(){ if (!catalogo) catalogo = await api('GET', '/api/catalogo'); return catalogo; }
+  function desenharParams(valores){
+    const box = $('caixasParams'); box.innerHTML = '';
+    const porFlag = {}; catalogo.itens.forEach(p => { porFlag[p.flag] = p; });
+    catalogo.grupos.forEach(g => {
+      const preenchidos = g.flags.filter(f => valores[f]).length;
+      const det = el('details', {classe: 'grupo'});
+      det.open = preenchidos > 0;
+      det.appendChild(el('summary', {texto: g.nome + (preenchidos ? ' (' + preenchidos + t(preenchidos > 1 ? ' preenchidos' : ' preenchido') + ')' : '')}));
+      g.flags.forEach(f => {
+        const p = porFlag[f]; if (!p) return;
+        const v = valores[f] || '';
+        let campo, topo;
+        if (p.tipo === 'sim') {
+          campo = el('input', {type: 'checkbox', checked: !!v});
+          topo = el('label', {classe: 'linha'}, [campo, el('b', {texto: p.rotulo}), el('code', {texto: p.flag})]);
+        } else {
+          if (p.tipo === 'escolha') {
+            campo = el('select');
+            campo.appendChild(el('option', {value: '', texto: t('(padrão)')}));
+            p.opcoes.forEach(o => campo.appendChild(el('option', {value: o, texto: o, selected: o === v})));
+          } else {
+            campo = el('input', {type: 'text', value: v, placeholder: t('Ex.: ') + p.exemplo, spellcheck: false});
+          }
+          topo = el('div', {classe: 'linha'}, [el('b', {texto: p.rotulo}), el('code', {texto: p.flag})]);
+        }
+        campo.dataset.flag = f;
+        campo.dataset.soNormal = p.servico ? '' : '1';
+        const ajuda = p.ajuda + (p.exemplo && p.tipo !== 'sim' && p.tipo !== 'escolha' ? t(' Exemplo: ') + p.exemplo : '') + (p.servico ? '' : t(' (não vale no modo serviço)'));
+        det.appendChild(el('div', {classe: 'param'}, p.tipo === 'sim' ? [topo, el('div', {classe: 'suave pequeno', texto: ajuda})] : [topo, campo, el('div', {classe: 'suave pequeno', texto: ajuda})]));
+      });
+      box.appendChild(det);
+    });
+  }
+  function lerParams(){
+    const v = {};
+    document.querySelectorAll('#caixasParams [data-flag]').forEach(c => {
+      if (c.disabled) return;
+      if (c.type === 'checkbox') { if (c.checked) v[c.dataset.flag] = '1'; }
+      else if (c.value.trim()) v[c.dataset.flag] = c.value.trim();
+    });
+    return v;
+  }
+  // texto e lugar da opção de serviço conforme o sistema; num servidor Linux
+  // ela vem marcada e fora da configuração avançada (não há "entrar no computador")
+  function prepararOpcoesServico(){
+    const linux = est.sistema !== 'windows';
+    mostrar($('linhaServico'), est.servicoDisponivel);
+    $('servicoRotulo').textContent = linux ? t('Subir com o Linux, mesmo sem ninguém entrar (serviço do systemd)') : t('Montar como serviço do Windows (para servidor) — experimental');
+    $('servicoTexto').textContent = linux
+      ? t('Recomendado para servidor: o disco volta sozinho depois de reiniciar. Desligar para e remove o serviço.') + (est.root ? t(' Como você está como root, o disco fica visível para os outros usuários (Plex, Jellyfin).') : t(' Se o systemd pedir, o programa mostra o comando para liberar o serviço sem ninguém entrar.'))
+      : t('O disco sobe com o Windows, antes de alguém entrar, e aparece para todos os usuários deste computador, que podem ler e gravar nele. O Windows pede a permissão de administrador para ligar, desligar e remover. Desligar para e remove o serviço. Use só se este computador funciona como servidor.');
+    mostrar($('linhaAuto'), !est.servidor);
+    if (est.servidor && est.servicoDisponivel) {
+      $('linhaAuto').after($('linhaServico'));
+      if (!assist.editar) $('servico').checked = true;
+      $('auto').checked = false;
+    }
+  }
+  const nomeServicoSO = () => est.sistema === 'windows' ? t('Serviço do Windows') : t('Serviço do systemd');
+  function ajustarServicoUI(){
+    const s = $('servico').checked;
+    document.querySelectorAll('#caixasParams [data-so-normal="1"]').forEach(c => { c.disabled = s; });
+  }
+  $('servico').onchange = ajustarServicoUI;
+  function dadosDoFormulario(){
+    const d = {Nome: $('nomeDisco').value, Destino: est.sistema === 'windows' ? $('letra').value : $('pasta').value,
+      Perfil: document.querySelector('input[name=perfil]:checked').value, Extras: $('extras').value,
+      Rede: $('rede').checked, Auto: $('auto').checked, Servico: $('servico').checked, Params: lerParams()};
+    if (assist.editar) d.ID = assist.editar;
+    else Object.assign(d, {Conta: assist.conta, DriveID: assist.driveId, DriveNome: assist.driveNome});
+    return d;
+  }
+  $('btnTestar').onclick = () => comBotao($('btnTestar'), t('Testando… até 40 segundos'), async () => {
+    mostrar($('testeMsg'), false);
+    try { await api('POST', '/api/testar', dadosDoFormulario()); $('testeMsg').textContent = t('Teste aprovado: o disco montou com esses parâmetros e foi desmontado em seguida. Pode salvar.'); }
+    catch(e) { $('testeMsg').textContent = e.message; }
+    mostrar($('testeMsg'), true);
+  });
+  $('btnComando').onclick = () => comBotao($('btnComando'), t('Montando o comando…'), async () => {
+    try { const j = await api('POST', '/api/comando', dadosDoFormulario()); $('comandoPre').textContent = j.comando; }
+    catch(e) { $('comandoPre').textContent = e.message; }
+    mostrar($('comandoPre'), true);
+  });
+  $('btnVoltar3').onclick = () => { if (assist && assist.editar) fecharAssistente(); else irPasso(2); };
+  $('btnMontar').onclick = () => comBotao($('btnMontar'), t('Montando… pode levar até 40 segundos'), async () => {
+    erroEm('erro3', '');
+    const destino = est.sistema === 'windows' ? $('letra').value : $('pasta').value;
+    const comum = dadosDoFormulario();
+    if (assist.editar) {
+      try { await api('POST', '/api/montagem/editar', comum); }
+      catch(e) { erroEm('erro3', e.message); return; }
+      fecharAssistente(); return;
+    }
+    try {
+      const j = await api('POST', '/api/montar', comum);
+      novoId = j.id;
+    } catch(e) { erroEm('erro3', t('Não deu certo: ') + e.message); return; }
+    $('prontoTitulo').textContent = t('Pronto! ') + ($('nomeDisco').value.trim() || assist.driveNome) + t(' virou o disco ') + destino;
+    $('prontoTexto').textContent = t('Ele já aparece no computador como um disco comum. Pode fechar esta janela: o disco continua montado.') + ($('servico').checked ? (est.sistema === 'windows' ? t(' Ele está como serviço do Windows: sobe sozinho com o computador, mesmo antes de alguém entrar.') : t(' Ele está como serviço do systemd: sobe sozinho com o computador, mesmo sem ninguém entrar.')) : $('auto').checked ? t(' Ele volta sozinho quando você entrar no computador.') : '');
+    irPasso(4);
+  });
+  $('btnConcluir').onclick = fecharAssistente;
+  $('btnAbrirNovo').onclick = () => comBotao($('btnAbrirNovo'), t('Abrindo…'), async () => { try { await api('POST', '/api/montagem/abrir', {id: novoId}); await espera(900); } catch(e) {} });
+
+  // ---------- vida do programa ----------
+  if (!token) { erroEm('erroGeral', t('Abra o programa pelo ícone dele, não por este endereço.')); return; }
+  setInterval(() => { api('POST', '/api/ping').catch(() => {}); }, 10000);
+  api('POST', '/api/ping').catch(() => {});
+  setInterval(() => { if (!assist && !document.hidden) atualizar(); }, 5000);
+  atualizar();
+})();
+</script>
+</body>
+</html>

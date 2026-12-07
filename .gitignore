@@ -1,0 +1,6 @@
+dist/
+*.exe
+*.zip
+barao-montador-linux
+rsrc_windows_*.syso
+baron-mount-linux*
