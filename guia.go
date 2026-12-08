@@ -31,12 +31,25 @@ var paginasGoogle = map[string]string{
 	"consent":    "https://console.cloud.google.com/auth/overview",
 	"publico":    "https://console.cloud.google.com/auth/audience",
 	"credencial": "https://console.cloud.google.com/auth/clients",
+	"identidade": "https://console.cloud.google.com/auth/branding",
 }
 
+// nomeProjetoGuia é só a sugestão: na tela a pessoa pode trocar o nome do app.
 const nomeProjetoGuia = "baron-mount"
 
+// Para liberar o botão "Publicar app", o Google exige, na página Branding,
+// o endereço de uma página inicial e de uma política de privacidade, e o
+// domínio dos dois. O guia entrega os do próprio projeto (PRIVACY.md fica na
+// raiz do repositório).
+const (
+	paginaInicialGuia = "https://github.com/baronstorage/baron-mount"
+	privacidadeGuia   = "https://github.com/baronstorage/baron-mount/blob/main/PRIVACY.md"
+	dominioGuia       = "github.com"
+)
+
 func dadosGuia() map[string]any {
-	return map[string]any{"paginas": paginasGoogle, "nome": nomeProjetoGuia}
+	return map[string]any{"paginas": paginasGoogle, "nome": nomeProjetoGuia,
+		"inicio": paginaInicialGuia, "privacidade": privacidadeGuia, "dominio": dominioGuia}
 }
 
 var reIDGoogle = regexp.MustCompile(`^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$`)

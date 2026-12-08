@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-const versao = "0.10.1"
+const versao = "0.10.2"
 
 // Chave de acesso do Google embutida na compilação (opcional):
 //
