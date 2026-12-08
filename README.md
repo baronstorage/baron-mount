@@ -82,15 +82,15 @@ Useful systemd commands: `systemctl status baron-mount-<id>` (as root) or `syste
 
 ## Your own Google access key
 
-To talk to Google Drive, Rclone needs an access key (a *client ID* and a *client secret*). When you add an account, choose **Create my own key now** and the app walks you through it in 7 short steps, one per screen: create a project in Google Cloud, enable the Google Drive API, identify your app, allow access to the files, authorize your e-mail, create the key, and publish the app. Each step has a button that opens the right Google page, tells you what to click, and gives you a **Copy** button for anything you need to paste. The app checks the key you paste before going on, then opens Google's sign-in.
+To talk to Google Drive, Rclone needs an access key (a *client ID* and a *client secret*). When you add an account, choose **Create my own key now** and the app walks you through it in 4 short steps, one per screen: create a project in Google Cloud and enable the Google Drive API, name your app, publish it, and create the key. Each step has a button that opens the right Google page, tells you what to click, and gives you a **Copy** button for anything you need to paste. The app checks the key you paste before going on, then opens Google's sign-in.
 
-- It is free and takes about 10 minutes. You only do it once: a second account can reuse the same key.
+- It is free and you only do it once: a second account can reuse the same key.
 - The client secret stays on your computer, in the app's `rclone.conf`. It is not written to the logs and is not sent anywhere except to Google.
 - With your own key, Google shows a warning that it has not verified the app. That is expected: the app is yours.
-- If Google does not let you publish the app (it may ask for a home page and a privacy policy), the app stays in testing: the disk works, but Google ends the sign-in every 7 days.
+- If Google does not let you publish the app, add your e-mail under "Test users" instead (the guide says where): the disk works, but Google ends the sign-in every 7 days.
 - On a server, the Google pages open in your own computer's browser.
 
-The steps follow Rclone's [Making your own client_id](https://rclone.org/drive/#making-your-own-client-id), as read on 2026-12-07. Google changes its console from time to time: if a step no longer matches what you see, please open an [issue](../../issues).
+The steps are a shortened version of Rclone's [Making your own client_id](https://rclone.org/drive/#making-your-own-client-id), as read on 2026-12-07. Google changes its console from time to time: if a step no longer matches what you see, please open an [issue](../../issues).
 
 ## Mount a folder by its link
 
@@ -140,7 +140,7 @@ O Baron Mount monta o *Meu Drive* ou um *drive compartilhado* como uma letra no 
 
 **Como funciona:** o programa baixa o Rclone oficial (versão 1.76.0, conferida pelo SHA-256) e o WinFsp. Depois abre o login do Google no navegador (a senha nunca é digitada no programa), lista seus drives, pergunta a letra e o tipo de uso e deixa o disco montado. Ele também volta sozinho quando você entra no computador, se você quiser. Em "Configuração avançada" estão 21 parâmetros do Rclone explicados, com exemplos, o botão "Testar a montagem" e o comando completo.
 
-**Sua própria chave de acesso do Google:** o Rclone avisa que a chave padrão dele, dividida entre todos os usuários, será desligada durante 2026. Por isso, ao entrar numa conta, o programa recomenda **Criar a minha chave agora** e guia você em 7 passos, um por tela: criar o projeto no Google Cloud, ativar a API do Google Drive, identificar o app, liberar o acesso aos arquivos, autorizar o seu e-mail, criar a chave e publicar o app. Cada passo tem um botão que abre a página certa do Google, diz o que clicar e traz o botão **Copiar** para o que precisa ser colado. É grátis, leva uns 10 minutos e só se faz uma vez (a segunda conta usa a mesma chave). A chave secreta fica só no seu computador. Se o Google não deixar publicar o app, o disco funciona, mas o login expira a cada 7 dias. Os passos seguem o guia do Rclone lido em 07/12/2026; se algum não bater com a tela do Google, avise em [Issues](../../issues).
+**Sua própria chave de acesso do Google:** o Rclone avisa que a chave padrão dele, dividida entre todos os usuários, será desligada durante 2026. Por isso, ao entrar numa conta, o programa recomenda **Criar a minha chave agora** e guia você em 4 passos curtos, um por tela: criar o projeto no Google Cloud e ativar a API do Google Drive, dar um nome ao app, publicar o app e criar a chave. Cada passo tem um botão que abre a página certa do Google, diz o que clicar e traz o botão **Copiar** para o que precisa ser colado. É grátis e só se faz uma vez (a segunda conta usa a mesma chave). A chave secreta fica só no seu computador. Se o Google não deixar publicar o app, o guia mostra como autorizar o seu e-mail; o disco funciona, mas o login expira a cada 7 dias. Os passos são uma versão curta do guia do Rclone lido em 07/12/2026; se algum não bater com a tela do Google, avise em [Issues](../../issues).
 
 **Montar uma pasta pelo link:** em "O que você quer montar?", escolha **Uma pasta, pelo link**, abra a pasta no Google Drive, copie o endereço do navegador e cole. Serve para pasta do Meu Drive, de um drive de equipe ou compartilhada com a conta. O disco abre direto nessa pasta.
 

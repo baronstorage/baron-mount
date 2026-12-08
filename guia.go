@@ -7,7 +7,9 @@ package main
 // desligada.
 //
 // Os passos seguem "Making your own client_id" de https://rclone.org/drive/
-// (conferido em 07/12/2026). Os nomes dos menus do Google mudam: ao mexer
+// (lido em 07/12/2026), encurtados na 0.10.1 para 4: declarar os escopos não
+// é preciso (o Rclone pede o acesso na hora do login) e, com o app
+// publicado, não há lista de usuários de teste. Os nomes dos menus do Google mudam: ao mexer
 // aqui, conferir de novo lá e atualizar a data no LEIA-ME.
 //
 // A chave secreta fica só neste computador (no rclone.conf da pasta do
@@ -23,23 +25,18 @@ import (
 // paginasGoogle: as páginas do Google Cloud que o guia abre. Só estas podem
 // ser abertas pelo pedido da tela.
 var paginasGoogle = map[string]string{
-	"projeto":     "https://console.cloud.google.com/projectcreate",
-	"api":         "https://console.cloud.google.com/apis/library/drive.googleapis.com",
-	"consent":     "https://console.cloud.google.com/auth/overview",
-	"escopos":     "https://console.cloud.google.com/auth/scopes",
-	"publico":     "https://console.cloud.google.com/auth/audience",
-	"credencial":  "https://console.cloud.google.com/auth/clients",
-	"identidade":  "https://console.cloud.google.com/auth/branding",
-	"verificacao": "https://support.google.com/cloud/answer/13464323",
+	// cria (ou escolhe) o projeto e ativa a API do Drive numa página só;
+	// é o mesmo endereço que o guia de início rápido do Google usa
+	"ativar":     "https://console.cloud.google.com/flows/enableapi?apiid=drive.googleapis.com",
+	"consent":    "https://console.cloud.google.com/auth/overview",
+	"publico":    "https://console.cloud.google.com/auth/audience",
+	"credencial": "https://console.cloud.google.com/auth/clients",
 }
-
-// escoposGuia: o texto que a pessoa cola em "Adicionar escopos manualmente".
-const escoposGuia = "https://www.googleapis.com/auth/docs,https://www.googleapis.com/auth/drive,https://www.googleapis.com/auth/drive.metadata.readonly"
 
 const nomeProjetoGuia = "baron-mount"
 
 func dadosGuia() map[string]any {
-	return map[string]any{"paginas": paginasGoogle, "escopos": escoposGuia, "nome": nomeProjetoGuia}
+	return map[string]any{"paginas": paginasGoogle, "nome": nomeProjetoGuia}
 }
 
 var reIDGoogle = regexp.MustCompile(`^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$`)

@@ -552,9 +552,9 @@ func resumoErro(bruto string) string {
 	case strings.Contains(b, "deleted_client"), strings.Contains(b, "invalid_client"), strings.Contains(b, "unauthorized_client"):
 		return "a chave de acesso do Google usada não é válida (ou foi desligada). Se a chave é sua, confira se o ID do cliente e a chave secreta foram copiados da mesma credencial."
 	case strings.Contains(b, "access_denied"):
-		return "o acesso foi negado na tela do Google. Se a chave é sua, confira se o e-mail desta conta está em Usuários de teste (passo 5 do guia da chave)."
+		return "o acesso foi negado na tela do Google. Se a chave é sua, confira se o app foi publicado (passo 3 do guia da chave)."
 	case strings.Contains(b, "accessnotconfigured"), strings.Contains(b, "has not been used in project"), strings.Contains(b, "service_disabled"):
-		return "a API do Google Drive não está ativada no seu projeto do Google Cloud. Refaça o passo 2 do guia da chave (Ativar a API), espere um minuto e tente de novo."
+		return "a API do Google Drive não está ativada no seu projeto do Google Cloud. Refaça o passo 1 do guia da chave, espere um minuto e tente de novo."
 	case strings.Contains(b, "address already in use"), strings.Contains(b, "only one usage of each socket"):
 		return "já existe um login do Rclone aberto neste computador. Feche-o e tente de novo."
 	case strings.Contains(b, "no such host"), strings.Contains(b, "dial tcp"), strings.Contains(b, "network is unreachable"):
