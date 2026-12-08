@@ -44,8 +44,28 @@ func pastaServico() string {
 	return pastaServicoValor
 }
 
-func caminhoLogServico(id string) string {
+// Até a 0.9.0 as pastas e os registros do modo serviço tinham nome em
+// português (servico\ID, logs\servico-ID.log, logs\instalador.log). Os
+// serviços criados naquela época continuam apontando para esses caminhos,
+// então o programa segue achando os dois; o que é criado agora usa os nomes
+// em inglês.
+const (
+	dirServicosNome   = "service"
+	dirServicosAntigo = "servico"
+)
+
+func logServicoNovo(id string) string {
+	return filepath.Join(pastaServico(), "logs", "service-"+id+".log")
+}
+
+func logServicoAntigo(id string) string {
 	return filepath.Join(pastaServico(), "logs", "servico-"+id+".log")
+}
+
+// caminhoLogServico é o registro a LER: o novo, ou o antigo enquanto o
+// serviço ainda for um criado pela versão antiga.
+func caminhoLogServico(id string) string {
+	return novoOuAntigo(logServicoNovo(id), logServicoAntigo(id))
 }
 
 // servicoEstado devolve RUNNING, STOPPED etc., ou "" se o serviço não existe.
@@ -77,7 +97,7 @@ func elevar(args ...string) int {
 	}
 	ps := `try { $p = Start-Process -FilePath $env:BM_EXE -ArgumentList $env:BM_ARGS -Verb RunAs -Wait -PassThru; exit $p.ExitCode } catch { exit 1223 }`
 	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", ps)
-	cmd.Env = append(os.Environ(), "BM_EXE="+exe, "BM_ARGS="+juntarWin(append([]string{"--servico"}, args...)))
+	cmd.Env = append(os.Environ(), "BM_EXE="+exe, "BM_ARGS="+juntarWin(append([]string{"--service"}, args...)))
 	esconder(cmd, false)
 	if err := cmd.Run(); err != nil {
 		var sai *exec.ExitError
@@ -99,7 +119,7 @@ func iniciarServico(m Montagem) error {
 	if _, err := extrasServico(m.Extras); err != nil {
 		return err
 	}
-	p := pedidoServico{ID: m.ID, Conta: m.Conta, Drive: m.DriveID, Destino: m.Destino, Perfil: m.Perfil,
+	p := pedidoServico{ID: m.ID, Conta: m.Conta, Drive: m.DriveID, Pasta: m.PastaID, Destino: m.Destino, Perfil: m.Perfil,
 		Nome: limparNome(nomeDoDisco(&m)), Params: m.Params, Extras: m.Extras,
 		Conf: caminhoConf(), Rclone: caminhoRcloneBaixado(), Rede: m.Rede}
 	// antes de pedir permissão de administrador, monta do jeito normal por
@@ -150,7 +170,8 @@ func pararServico(m Montagem, apagar bool) error {
 func registrarServico(formato string, args ...any) {
 	dir := filepath.Join(pastaServico(), "logs")
 	_ = os.MkdirAll(dir, 0o755)
-	f, err := os.OpenFile(filepath.Join(dir, "instalador.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	renomearSeDer(filepath.Join(dir, "instalador.log"), filepath.Join(dir, "installer.log"))
+	f, err := os.OpenFile(filepath.Join(dir, "installer.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
 		return
 	}
@@ -209,11 +230,7 @@ func modoServico(args []string) int {
 		}
 		ok := removerServicoDoWindows(m["id"])
 		if m["apagar"] == "1" {
-			dir := filepath.Join(pastaServico(), "servico", m["id"])
-			if pastaComum(dir) {
-				_ = os.RemoveAll(dir)
-			}
-			_ = os.Remove(caminhoLogServico(m["id"]))
+			apagarPastasDoServico(m["id"])
 		}
 		registrarServico("remover %s: ok=%v apagar=%s", m["id"], ok, m["apagar"])
 		if !ok {
@@ -222,6 +239,20 @@ func modoServico(args []string) int {
 		return 0
 	}
 	return 2
+}
+
+// apagarPastasDoServico apaga a pasta e os registros do serviço de um disco,
+// nos nomes novos e nos antigos, e tira a pasta antiga quando fica vazia.
+func apagarPastasDoServico(id string) {
+	base := pastaServico()
+	for _, nome := range []string{dirServicosNome, dirServicosAntigo} {
+		if dir := filepath.Join(base, nome, id); pastaComum(dir) {
+			_ = os.RemoveAll(dir)
+		}
+	}
+	_ = os.Remove(logServicoNovo(id))
+	_ = os.Remove(logServicoAntigo(id))
+	_ = os.Remove(filepath.Join(base, dirServicosAntigo)) // só sai se estiver vazia
 }
 
 func instalarServico(args []string) int {
@@ -243,7 +274,7 @@ func instalarServico(args []string) int {
 		return 3
 	}
 	base := pastaServico()
-	dirServicos := filepath.Join(base, "servico")
+	dirServicos := filepath.Join(base, dirServicosNome)
 	dirDisco := filepath.Join(dirServicos, p.ID)
 	dirCache := filepath.Join(dirDisco, "cache")
 	for _, d := range []string{base, filepath.Join(base, "logs"), dirServicos} {
@@ -269,6 +300,12 @@ func instalarServico(args []string) int {
 	if servicoEstado(p.ID) != "" && !removerServicoDoWindows(p.ID) {
 		return 8
 	}
+	// sobra de um serviço deste disco criado pela versão antiga (nomes em português)
+	if antiga := filepath.Join(base, dirServicosAntigo, p.ID); pastaComum(antiga) {
+		_ = os.RemoveAll(antiga)
+	}
+	_ = os.Remove(logServicoAntigo(p.ID))
+	_ = os.Remove(filepath.Join(base, dirServicosAntigo)) // só sai se estiver vazia
 	if destinoMontado(p.Destino) {
 		return 10
 	}
@@ -305,7 +342,7 @@ func instalarServico(args []string) int {
 		}
 	}
 	// 6. cria e inicia o serviço
-	log := caminhoLogServico(p.ID)
+	log := logServicoNovo(p.ID)
 	_ = os.Remove(log)
 	linha, err := argsServico(p, rcloneExe, conf, dirCache, log)
 	if err != nil {
@@ -343,9 +380,9 @@ func instalarServico(args []string) int {
 
 // previaServico mostra a linha de comando que o serviço vai usar.
 func previaServico(m Montagem) ([]string, error) {
-	p := pedidoServico{ID: m.ID, Conta: m.Conta, Drive: m.DriveID, Destino: m.Destino, Perfil: m.Perfil,
+	p := pedidoServico{ID: m.ID, Conta: m.Conta, Drive: m.DriveID, Pasta: m.PastaID, Destino: m.Destino, Perfil: m.Perfil,
 		Nome: limparNome(nomeDoDisco(&m)), Params: m.Params, Extras: m.Extras, Rede: m.Rede}
 	base := pastaServico()
-	return argsServico(p, filepath.Join(base, "rclone.exe"), filepath.Join(base, "servico", m.ID, "rclone.conf"),
-		filepath.Join(base, "servico", m.ID, "cache"), caminhoLogServico(m.ID))
+	return argsServico(p, filepath.Join(base, "rclone.exe"), filepath.Join(base, dirServicosNome, m.ID, "rclone.conf"),
+		filepath.Join(base, dirServicosNome, m.ID, "cache"), logServicoNovo(m.ID))
 }

@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-const versao = "0.9.0"
+const versao = "0.10.0"
 
 // Chave de acesso do Google embutida na compilação (opcional):
 //
@@ -39,7 +39,7 @@ var registroMu sync.Mutex
 func registrar(formato string, args ...any) {
 	registroMu.Lock()
 	defer registroMu.Unlock()
-	f, err := os.OpenFile(filepath.Join(pastaApp(), "montador.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	f, err := os.OpenFile(filepath.Join(pastaApp(), arqRegistro), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		return
 	}
@@ -187,6 +187,7 @@ func removerDisco(id string) error {
 	sincronizarInicioAutomatico()
 	_ = os.Remove(caminhoLog(id))
 	_ = os.Remove(caminhoErro(id))
+	removerLogsAntigos(id)
 	return salvarEstado()
 }
 
@@ -250,7 +251,6 @@ func conferirModoServico(servico bool, extras string) error {
 }
 
 var rePerfil = map[string]bool{"padrao": true, "grandes": true, "leitura": true}
-var reChaveID = regexp.MustCompile(`^[A-Za-z0-9._\-]{10,200}$`)
 
 func rotas(mux *http.ServeMux) {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -288,6 +288,7 @@ func rotas(mux *http.ServeMux) {
 			Auto      bool              `json:"auto"`
 			Params    map[string]string `json:"params"`
 			EhEquipe  bool              `json:"ehEquipe"`
+			EhPasta   bool              `json:"ehPasta"`
 			Servico   bool              `json:"servico"`
 			Ativo     bool              `json:"ativo"`
 			Envios    int               `json:"envios"`
@@ -298,7 +299,7 @@ func rotas(mux *http.ServeMux) {
 			m := &copias[i]
 			v := visaoM{ID: m.ID, Conta: m.Conta, DriveNome: trNome(m.DriveNome), Nome: trNome(nomeDoDisco(m)), Destino: m.Destino,
 				Perfil: m.Perfil, Extras: m.Extras, Rede: m.Rede, Auto: m.Auto,
-				Params: m.Params, EhEquipe: m.DriveID != "", Servico: m.Servico}
+				Params: m.Params, EhEquipe: m.DriveID != "", EhPasta: m.PastaID != "", Servico: m.Servico}
 			v.Ativo, v.Cache = montagemAtiva(m), -1
 			if v.Ativo && !m.Servico {
 				v.Envios, v.Cache = estatisticas(m)
@@ -321,7 +322,7 @@ func rotas(mux *http.ServeMux) {
 			"rcloneCaminho": caminhoRclone(), "rcloneProprio": rcloneProprioAtual() != "",
 			"rcloneTestada": versaoRcloneTestada, "pastaApp": pastaApp(), "servidor": modoServidor, "root": usuarioRoot(), "urlSite": urlSite(), "instalacao": situacaoInstalacao(), "pastaRclone": dirRclone(), "pastaRclonePadrao": pastaRclonePadrao(), "servicoDisponivel": modoServicoDisponivel(),
 			"componente": componenteNome(), "componenteOk": componenteOk(),
-			"chaveEmbutida": chaveID != "",
+			"chaveEmbutida": chaveID != "", "guia": dadosGuia(),
 			"contas":        contas, "montagens": ms,
 			"letras": destinosLivres(),
 		})
@@ -367,7 +368,7 @@ func rotas(mux *http.ServeMux) {
 	}))
 
 	mux.HandleFunc("/api/conta/nova", api("POST", func(w http.ResponseWriter, r *http.Request) {
-		var p struct{ Rotulo, Modo, ClientID, ClientSecret string }
+		var p struct{ Rotulo, Modo, ClientID, ClientSecret, ContaChave string }
 		if lerJSON(r, &p) != nil {
 			erro(w, 400, "pedido inválido")
 			return
@@ -386,10 +387,25 @@ func rotas(mux *http.ServeMux) {
 			id, segredo = chaveID, chaveSegredo
 		case "propria":
 			id, segredo = strings.TrimSpace(p.ClientID), strings.TrimSpace(p.ClientSecret)
-			if !reChaveID.MatchString(id) || segredo == "" || strings.ContainsAny(segredo, " \t\r\n") {
-				erro(w, 400, "preencha o ID do cliente e a chave secreta, sem espaços")
+			if err := conferirChave(id, segredo); err != nil {
+				erro(w, 400, err.Error())
 				return
 			}
+		case "mesma": // a chave própria de uma conta já conectada
+			estadoMu.Lock()
+			origem := acharConta(p.ContaChave)
+			ok := origem != nil && origem.Chave == "propria"
+			estadoMu.Unlock()
+			if !ok {
+				erro(w, 400, "escolha qual chave de acesso usar")
+				return
+			}
+			var err error
+			if id, segredo, err = chaveDaConta(p.ContaChave); err != nil {
+				erro(w, 400, err.Error())
+				return
+			}
+			p.Modo = "propria"
 		case "padrao":
 		default:
 			erro(w, 400, "escolha qual chave de acesso usar")
@@ -493,6 +509,28 @@ func rotas(mux *http.ServeMux) {
 		responder(w, 200, map[string]any{"drives": ds})
 	}))
 
+	// confere o link de uma pasta e devolve o que montar
+	mux.HandleFunc("/api/pasta", api("POST", func(w http.ResponseWriter, r *http.Request) {
+		var p struct{ Conta, Link string }
+		if lerJSON(r, &p) != nil || len(p.Link) > 2000 {
+			erro(w, 400, "pedido inválido")
+			return
+		}
+		estadoMu.Lock()
+		contaOk := acharConta(p.Conta) != nil
+		estadoMu.Unlock()
+		if !contaOk {
+			erro(w, 404, "conta não encontrada")
+			return
+		}
+		pasta, err := buscarPasta(p.Conta, p.Link)
+		if err != nil {
+			erro(w, 400, err.Error())
+			return
+		}
+		responder(w, 200, pasta)
+	}))
+
 	mux.HandleFunc("/api/sugestao", api("GET", func(w http.ResponseWriter, r *http.Request) {
 		responder(w, 200, map[string]any{"destino": destinoSugerido(r.URL.Query().Get("nome"))})
 	}))
@@ -500,7 +538,7 @@ func rotas(mux *http.ServeMux) {
 	mux.HandleFunc("/api/montar", api("POST", func(w http.ResponseWriter, r *http.Request) {
 		var p struct {
 			Conta, DriveID, DriveNome, Destino, Perfil, Extras string
-			Nome                                               string
+			Nome, PastaID                                      string
 			Params                                             map[string]string
 			Rede, Auto, Servico                                bool
 		}
@@ -516,8 +554,12 @@ func rotas(mux *http.ServeMux) {
 			erro(w, 400, "escolha um tipo de uso")
 			return
 		}
-		if !regexp.MustCompile(`^[A-Za-z0-9_\-]{0,80}$`).MatchString(p.DriveID) {
+		if !reDriveID.MatchString(p.DriveID) {
 			erro(w, 400, "drive de equipe inválido")
+			return
+		}
+		if !reDriveID.MatchString(p.PastaID) {
+			erro(w, 400, "pasta inválida")
 			return
 		}
 		if _, err := validarExtras(p.Extras); err != nil {
@@ -546,9 +588,17 @@ func rotas(mux *http.ServeMux) {
 			erro(w, 400, "falta preparar o computador; volte à tela inicial e clique em Preparar")
 			return
 		}
-		if p.DriveID == "" {
+		p.DriveNome = strings.TrimSpace(p.DriveNome)
+		if len([]rune(p.DriveNome)) > 120 {
+			p.DriveNome = string([]rune(p.DriveNome)[:120])
+		}
+		switch {
+		case p.PastaID != "" && p.DriveNome == "":
+			p.DriveNome = "Pasta do Drive"
+		case p.PastaID != "":
+		case p.DriveID == "":
 			p.DriveNome = "Meu Drive"
-		} else if strings.TrimSpace(p.DriveNome) == "" {
+		case p.DriveNome == "":
 			p.DriveNome = "Drive de equipe"
 		}
 		estadoMu.Lock()
@@ -564,7 +614,7 @@ func rotas(mux *http.ServeMux) {
 				return
 			}
 		}
-		m := Montagem{ID: aleatorio(4), Conta: p.Conta, DriveID: p.DriveID, DriveNome: p.DriveNome,
+		m := Montagem{ID: aleatorio(4), Conta: p.Conta, DriveID: p.DriveID, DriveNome: p.DriveNome, PastaID: p.PastaID,
 			Destino: p.Destino, Perfil: p.Perfil, Extras: p.Extras, Rede: p.Rede, Auto: p.Auto,
 			Params: p.Params, Nome: limparNome(p.Nome), Servico: p.Servico}
 		estado.Montagens = append(estado.Montagens, m)
@@ -777,6 +827,34 @@ func rotas(mux *http.ServeMux) {
 		responder(w, 200, map[string]any{"ok": true, "idioma": p.Idioma})
 	}))
 
+	// abre uma página do guia da chave própria (só as da lista)
+	mux.HandleFunc("/api/guia/abrir", api("POST", func(w http.ResponseWriter, r *http.Request) {
+		var p struct{ Pagina string }
+		if lerJSON(r, &p) != nil || paginasGoogle[p.Pagina] == "" {
+			erro(w, 400, "pedido inválido")
+			return
+		}
+		if err := abrirNavegador(paginasGoogle[p.Pagina]); err != nil {
+			erro(w, 500, err.Error())
+			return
+		}
+		responder(w, 200, map[string]any{"ok": true})
+	}))
+
+	// confere o formato da chave colada no guia, antes do login
+	mux.HandleFunc("/api/guia/conferir", api("POST", func(w http.ResponseWriter, r *http.Request) {
+		var p struct{ ClientID, ClientSecret string }
+		if lerJSON(r, &p) != nil {
+			erro(w, 400, "pedido inválido")
+			return
+		}
+		if err := conferirChave(strings.TrimSpace(p.ClientID), strings.TrimSpace(p.ClientSecret)); err != nil {
+			erro(w, 400, err.Error())
+			return
+		}
+		responder(w, 200, map[string]any{"ok": true})
+	}))
+
 	mux.HandleFunc("/api/site", api("POST", func(w http.ResponseWriter, r *http.Request) {
 		if err := abrirNavegador(urlSite()); err != nil {
 			erro(w, 500, err.Error())
@@ -971,7 +1049,7 @@ func rotas(mux *http.ServeMux) {
 
 func main() {
 	// chamada interna, já com permissão de administrador (modo serviço)
-	if len(os.Args) > 2 && os.Args[1] == "--servico" {
+	if len(os.Args) > 2 && (os.Args[1] == "--service" || os.Args[1] == "--servico") { // --servico: nome até a 0.9.0
 		os.Exit(modoServico(os.Args[2:]))
 	}
 	// comandos de terminal (list, start, stop, lang, server…)
@@ -992,6 +1070,11 @@ func main() {
 	porta := flag.Int("porta", 0, "porta local (0 = automática)")
 	portaEN := flag.Int("port", 0, "local port (same as --porta)")
 	desinst := flag.Bool("desinstalar", false, "abre a tela de desinstalação (chamado pelo Windows)")
+	// nomes em inglês (0.10.0); os de cima continuam aceitos, porque estão
+	// gravados no início automático e no desinstalador de quem já usava
+	flag.BoolVar(iniciar, "autostart", false, "mounts the disks set to start with the computer and exits")
+	flag.BoolVar(semJanela, "no-window", false, "does not open the window (testing)")
+	flag.BoolVar(desinst, "uninstall", false, "opens the uninstall screen (called by Windows)")
 	flag.Parse()
 	if *portaEN != 0 {
 		*porta = *portaEN
@@ -1001,6 +1084,7 @@ func main() {
 	}
 
 	mudouPasta := migrarNomeAntigo()
+	migrarNomesDeArquivo()
 	if err := os.MkdirAll(pastaApp(), 0o700); err != nil {
 		fmt.Fprintln(os.Stderr, "não consegui criar a pasta do programa:", err)
 		os.Exit(1)

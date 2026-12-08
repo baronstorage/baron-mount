@@ -158,7 +158,10 @@ var trTrechos = [][2]string{
 	{": não pode ficar dentro do próprio disco montado", ": cannot be inside the mounted disk itself"},
 	{": o valor tem caractere que não pode", ": the value has a character that is not allowed"},
 	{"a assinatura digital do instalador do WinFsp não pôde ser confirmada; nada foi instalado", "the WinFsp installer's digital signature could not be confirmed; nothing was installed"},
-	{"a chave de acesso do Google usada não é válida (ou foi desligada). Use outra chave.", "the Google access key in use is not valid (or was turned off). Use another key."},
+	{"a API do Google Drive não está ativada no seu projeto do Google Cloud. Refaça o passo 2 do guia da chave (Ativar a API), espere um minuto e tente de novo.", "the Google Drive API is not enabled in your Google Cloud project. Redo step 2 of the key guide (Enable the API), wait a minute and try again."},
+	{"a chave de acesso do Google usada não é válida (ou foi desligada). Se a chave é sua, confira se o ID do cliente e a chave secreta foram copiados da mesma credencial.", "the Google access key in use is not valid (or was turned off). If the key is yours, check that the client ID and the client secret were copied from the same credential."},
+	{"a chave secreta parece incompleta; copie de novo pelo botão de copiar da página", "the client secret looks incomplete; copy it again with the copy button on the page"},
+	{"a outra conta não tem chave própria guardada", "the other account has no own key saved"},
 	{"a cópia do Rclone na pasta nova não confere; nada foi mudado", "the copy of Rclone in the new folder does not match; nothing was changed"},
 	{"a parte com permissão de administrador terminou com erro", "the part with administrator permission ended with an error"},
 	{"a pasta precisa estar vazia", "the folder must be empty"},
@@ -174,6 +177,13 @@ var trTrechos = [][2]string{
 	{"disco inválido", "invalid disk"},
 	{"disco não encontrado", "disk not found"},
 	{"drive de equipe inválido", "invalid shared drive"},
+	{"cole o link da pasta", "paste the folder link"},
+	{"não achei a pasta nesse link; abra a pasta no Google Drive e copie o endereço inteiro", "could not find the folder in this link; open the folder in Google Drive and copy the whole address"},
+	{"esta conta Google não enxerga essa pasta; confira o link e se a pasta foi compartilhada com esta conta", "this Google account cannot see that folder; check the link and whether the folder was shared with this account"},
+	{"o Google não deixou esta conta abrir essa pasta", "Google did not let this account open that folder"},
+	{"resposta do Google que não entendi", "an answer from Google that I did not understand"},
+	{"esse link é de um arquivo, não de uma pasta", "this link is for a file, not a folder"},
+	{"pasta inválida", "invalid folder"},
 	{"erro sem mensagem do Rclone", "error with no message from Rclone"},
 	{"escolha onde o disco vai aparecer", "choose where the disk will appear"},
 	{"escolha qual chave de acesso usar", "choose which access key to use"},
@@ -237,7 +247,10 @@ var trTrechos = [][2]string{
 	{"o Rclone respondeu: ", "Rclone responded: "},
 	{"o WinFsp não foi instalado (a permissão foi negada ou a instalação falhou)", "WinFsp was not installed (permission was denied or the installation failed)"},
 	{"o Windows recusou a criação do serviço", "Windows refused to create the service"},
-	{"o acesso foi negado na tela do Google.", "access was denied on the Google screen."},
+	{"o acesso foi negado na tela do Google. Se a chave é sua, confira se o e-mail desta conta está em Usuários de teste (passo 5 do guia da chave).", "access was denied on the Google screen. If the key is yours, check that this account's e-mail is under Test users (step 5 of the key guide)."},
+	{"o ID do cliente e a chave secreta não têm espaços: copie de novo, sem pedaços a mais", "the client ID and the client secret have no spaces: copy them again, with nothing extra"},
+	{"o ID do cliente termina em .apps.googleusercontent.com; confira se copiou o ID inteiro", "the client ID ends in .apps.googleusercontent.com; check that you copied the whole ID"},
+	{"os campos parecem trocados: o que termina em .apps.googleusercontent.com é o ID do cliente", "the fields look swapped: the one ending in .apps.googleusercontent.com is the client ID"},
 	{"o arquivo do Rclone não confere com a lista oficial; nada foi instalado", "the Rclone file does not match the official list; nothing was installed"},
 	{"o disco continua aparecendo; feche os programas que estão usando arquivos dele e tente de novo", "the disk still shows; close the programs using its files and try again"},
 	{"o disco não montou: ", "the disk did not mount: "},
@@ -259,7 +272,9 @@ var trTrechos = [][2]string{
 	{"parâmetro desconhecido: ", "unknown parameter: "},
 	{"parâmetro extra com caractere proibido", "extra parameter with a forbidden character"},
 	{"pedido inválido", "invalid request"},
-	{"preencha o ID do cliente e a chave secreta, sem espaços", "fill in the client ID and the secret key, without spaces"},
+	{"cole o ID do cliente e a chave secreta", "paste the client ID and the client secret"},
+	{"esse ID do cliente não tem o formato do Google; copie de novo pelo botão de copiar da página", "this client ID does not have Google's format; copy it again with the copy button on the page"},
+	{"não consegui ler a chave da outra conta", "could not read the other account's key"},
 	{"resposta do Rclone que não entendi: ", "Rclone response I did not understand: "},
 	{"resposta inesperada ao procurar o instalador do WinFsp", "unexpected response while looking for the WinFsp installer"},
 	{"sem conexão com a internet (ou o Google não respondeu).", "no internet connection (or Google did not respond)."},
@@ -308,6 +323,8 @@ func trNome(s string) string {
 		return "My Drive"
 	case "Drive de equipe":
 		return "Shared drive"
+	case "Pasta do Drive":
+		return "Drive folder"
 	}
 	if m := trPadroes[len(trPadroes)-1].re.FindStringSubmatch(s); m != nil {
 		return "Google account " + m[1]

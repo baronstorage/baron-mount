@@ -34,6 +34,7 @@ const segurancaArquivos = "FileSecurity=D:P(A;;FA;;;WD)"
 
 type pedidoServico struct {
 	ID, Conta, Drive, Destino, Perfil, Nome string
+	Pasta                                   string // pasta montada pelo link (opcional)
 	Extras                                  string
 	Params                                  map[string]string
 	Conf, Rclone                            string // arquivos de origem, na pasta do usuário
@@ -57,6 +58,9 @@ func (p pedidoServico) args() []string {
 	a := []string{"id=" + p.ID, "conta=" + p.Conta, "drive=" + p.Drive, "destino=" + p.Destino,
 		"perfil=" + p.Perfil, "nome=" + p.Nome,
 		"rede=" + rede, "extras=" + p.Extras, "conf=" + p.Conf, "rclone=" + p.Rclone}
+	if p.Pasta != "" {
+		a = append(a, "pasta="+p.Pasta)
+	}
 	for _, c := range catalogo {
 		if v := p.Params[c.Flag]; v != "" {
 			a = append(a, "p"+c.Flag+"="+v)
@@ -90,7 +94,7 @@ func lerPedidoServico(args []string) (pedidoServico, error) {
 	}
 	p = pedidoServico{ID: m["id"], Conta: m["conta"], Drive: m["drive"], Destino: strings.ToUpper(m["destino"]),
 		Perfil: m["perfil"], Nome: limparNome(m["nome"]),
-		Extras: m["extras"], Conf: m["conf"], Rclone: m["rclone"], Rede: m["rede"] == "1"}
+		Extras: m["extras"], Conf: m["conf"], Rclone: m["rclone"], Rede: m["rede"] == "1", Pasta: m["pasta"]}
 	brutos := map[string]string{}
 	for k, v := range m {
 		if strings.HasPrefix(k, "p--") {
@@ -104,6 +108,8 @@ func lerPedidoServico(args []string) (pedidoServico, error) {
 		return p, errors.New("conta inválida")
 	case !reDriveID.MatchString(p.Drive):
 		return p, errors.New("drive de equipe inválido")
+	case !reDriveID.MatchString(p.Pasta):
+		return p, errors.New("pasta inválida")
 	case !reLetraDisco.MatchString(p.Destino):
 		return p, errors.New("letra inválida")
 	case !rePerfil[p.Perfil]:
@@ -265,6 +271,9 @@ func argsServico(p pedidoServico, rcloneExe, conf, cachePadrao, log string) ([]s
 		"--log-file", log, "--log-level", nivel, "--log-file-max-size", "10M", "--log-file-max-backups", "2"}
 	if p.Drive != "" {
 		a = append(a, "--drive-team-drive", p.Drive)
+	}
+	if p.Pasta != "" {
+		a = append(a, "--drive-root-folder-id", p.Pasta)
 	}
 	a = append(a, argsPerfil(p.Perfil, p.Params)...)
 	a = append(a, argsParams(p.Params, "--cache-dir", "--log-file", "--log-level")...)

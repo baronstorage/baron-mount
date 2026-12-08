@@ -86,13 +86,13 @@ func TestPedidoELinha(t *testing.T) {
 	}
 	p := pedidoServico{ID: "0a1b2c3d", Conta: "conta1", Drive: "0AGrBpKs5th2jUk9PVA", Destino: "X:", Perfil: "grandes",
 		Nome: "Meu acervo fotos", Params: map[string]string{"--vfs-cache-max-size": "5G"}, Extras: "--bwlimit 8M", Rede: true}
-	l, err := argsServico(p, `C:\Program Files\BaronMount\rclone.exe`, `C:\Program Files\BaronMount\servico\0a1b2c3d\rclone.conf`,
-		`C:\Program Files\BaronMount\servico\0a1b2c3d\cache`, `C:\Program Files\BaronMount\logs\servico-0a1b2c3d.log`)
+	l, err := argsServico(p, `C:\Program Files\BaronMount\rclone.exe`, `C:\Program Files\BaronMount\service\0a1b2c3d\rclone.conf`,
+		`C:\Program Files\BaronMount\service\0a1b2c3d\cache`, `C:\Program Files\BaronMount\logs\service-0a1b2c3d.log`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	linha := juntarWin(l)
-	esperado := `"C:\Program Files\BaronMount\rclone.exe" mount conta1: X: --config "C:\Program Files\BaronMount\servico\0a1b2c3d\rclone.conf" --cache-dir "C:\Program Files\BaronMount\servico\0a1b2c3d\cache" --log-file "C:\Program Files\BaronMount\logs\servico-0a1b2c3d.log" --log-level INFO --log-file-max-size 10M --log-file-max-backups 2 --drive-team-drive 0AGrBpKs5th2jUk9PVA --vfs-cache-mode full --vfs-cache-max-age 24h --dir-cache-time 1000h --poll-interval 15s --vfs-refresh --vfs-cache-max-size 5G --volname "Meu acervo fotos" --network-mode -o FileSecurity=D:P(A;;FA;;;WD) --bwlimit 8M`
+	esperado := `"C:\Program Files\BaronMount\rclone.exe" mount conta1: X: --config "C:\Program Files\BaronMount\service\0a1b2c3d\rclone.conf" --cache-dir "C:\Program Files\BaronMount\service\0a1b2c3d\cache" --log-file "C:\Program Files\BaronMount\logs\service-0a1b2c3d.log" --log-level INFO --log-file-max-size 10M --log-file-max-backups 2 --drive-team-drive 0AGrBpKs5th2jUk9PVA --vfs-cache-mode full --vfs-cache-max-age 24h --dir-cache-time 1000h --poll-interval 15s --vfs-refresh --vfs-cache-max-size 5G --volname "Meu acervo fotos" --network-mode -o FileSecurity=D:P(A;;FA;;;WD) --bwlimit 8M`
 	if linha != esperado {
 		t.Errorf("linha do serviço:\n%s\nesperado:\n%s", linha, esperado)
 	}

@@ -10,8 +10,8 @@ A guided app that mounts *My Drive* or a *shared drive* as a drive letter on Win
 ## What it does
 
 1. **Prepares the computer.** Downloads Rclone v1.76.0 from the official site (`downloads.rclone.org`) and checks it against the SHA-256 list published there. On Windows it also installs WinFsp (the component that creates the disk) through `winget`, or from WinFsp's official installer, only if its digital signature is valid.
-2. **Connects your Google account.** Your browser opens Google's sign-in page. Your password is typed on Google's site, never in the app.
-3. **Asks what to mount.** My Drive or one of your shared drives, picked from a list.
+2. **Connects your Google account.** Your browser opens Google's sign-in page. Your password is typed on Google's site, never in the app. The app can guide you, step by step, through creating your own Google access key first (see [Your own Google access key](#your-own-google-access-key)).
+3. **Asks what to mount.** My Drive, one of your shared drives picked from a list, or a single folder: paste the folder's link and the disk opens straight into it.
 4. **Asks how to mount.** Drive letter, disk name, and type of use. Advanced settings show 21 Rclone options in plain language, with examples and validation, plus a "Test the mount" button and the full command line.
 5. **Mounts and keeps it ready.** The disk stays mounted after you close the window and, if you want, comes back when you sign in to the computer.
 
@@ -80,11 +80,27 @@ Then open the address it printed (`http://127.0.0.1:53680/#t=...`) in your brows
 
 Useful systemd commands: `systemctl status baron-mount-<id>` (as root) or `systemctl --user status baron-mount-<id>` (regular user); logs also in `journalctl -u baron-mount-<id>` (add `--user` for a regular user).
 
+## Your own Google access key
+
+To talk to Google Drive, Rclone needs an access key (a *client ID* and a *client secret*). When you add an account, choose **Create my own key now** and the app walks you through it in 7 short steps, one per screen: create a project in Google Cloud, enable the Google Drive API, identify your app, allow access to the files, authorize your e-mail, create the key, and publish the app. Each step has a button that opens the right Google page, tells you what to click, and gives you a **Copy** button for anything you need to paste. The app checks the key you paste before going on, then opens Google's sign-in.
+
+- It is free and takes about 10 minutes. You only do it once: a second account can reuse the same key.
+- The client secret stays on your computer, in the app's `rclone.conf`. It is not written to the logs and is not sent anywhere except to Google.
+- With your own key, Google shows a warning that it has not verified the app. That is expected: the app is yours.
+- If Google does not let you publish the app (it may ask for a home page and a privacy policy), the app stays in testing: the disk works, but Google ends the sign-in every 7 days.
+- On a server, the Google pages open in your own computer's browser.
+
+The steps follow Rclone's [Making your own client_id](https://rclone.org/drive/#making-your-own-client-id), as read on 2026-12-07. Google changes its console from time to time: if a step no longer matches what you see, please open an [issue](../../issues).
+
+## Mount a folder by its link
+
+In "What do you want to mount?", choose **A folder, by its link**, open the folder in Google Drive, copy the address from the browser and paste it. It works for a folder in My Drive, in a shared drive, or shared with the account. The app asks Google for the folder's name, checks that the account can see it, and mounts the disk straight into that folder (Rclone's `--drive-root-folder-id`).
+
 ## Good to know
 
 - You need an internet connection to open files; the disk shows what is in the cloud and keeps a temporary cache on your computer.
 - Mounting a drive does **not** change how much space your Google account has. The disk uses the space of the drive you mount.
-- Sign-in uses Rclone's default Google access key unless you enter your own. Rclone warns that its default key may stop working; you can create your own key in Google Cloud and paste it in the app.
+- Rclone warns that its default Google access key, shared by all Rclone users, is being turned off during 2026. That is why the app recommends creating your own key and guides you through it.
 - Privacy: the app only talks to Google (your files and the e-mail of the connected account), to `downloads.rclone.org` and to WinFsp's GitHub (for the downloads). No telemetry.
 
 ## Where things are kept
@@ -93,7 +109,8 @@ Useful systemd commands: `systemctl status baron-mount-<id>` (as root) or `syste
 |---|---|---|
 | App folder | `%LOCALAPPDATA%\BaronMount` | `~/.config/baron-mount` |
 | Sign-ins | `rclone.conf` in the app folder (your own Rclone config is left alone) | same |
-| Logs | `montador.log` and `logs\disco-*.log` | same |
+| Disks and accounts | `state.json` in the app folder | same |
+| Logs | `baron-mount.log` and `logs\disk-*.log` | same |
 | Service mode | `C:\Program Files\BaronMount` (admin-only) | systemd unit `baron-mount-<id>.service` |
 
 ## Build from source
@@ -122,6 +139,10 @@ O Baron Mount monta o *Meu Drive* ou um *drive compartilhado* como uma letra no 
 > **Prévia.** Testado no Windows: preparo, login, escolha do drive, montagem e o modo serviço do Windows. Testado em servidor Linux: o modo servidor e o serviço do systemd. Instalar/desinstalar no Windows e o uso como root no Linux ainda estão em teste. Problemas podem ser relatados em [Issues](../../issues).
 
 **Como funciona:** o programa baixa o Rclone oficial (versão 1.76.0, conferida pelo SHA-256) e o WinFsp. Depois abre o login do Google no navegador (a senha nunca é digitada no programa), lista seus drives, pergunta a letra e o tipo de uso e deixa o disco montado. Ele também volta sozinho quando você entra no computador, se você quiser. Em "Configuração avançada" estão 21 parâmetros do Rclone explicados, com exemplos, o botão "Testar a montagem" e o comando completo.
+
+**Sua própria chave de acesso do Google:** o Rclone avisa que a chave padrão dele, dividida entre todos os usuários, será desligada durante 2026. Por isso, ao entrar numa conta, o programa recomenda **Criar a minha chave agora** e guia você em 7 passos, um por tela: criar o projeto no Google Cloud, ativar a API do Google Drive, identificar o app, liberar o acesso aos arquivos, autorizar o seu e-mail, criar a chave e publicar o app. Cada passo tem um botão que abre a página certa do Google, diz o que clicar e traz o botão **Copiar** para o que precisa ser colado. É grátis, leva uns 10 minutos e só se faz uma vez (a segunda conta usa a mesma chave). A chave secreta fica só no seu computador. Se o Google não deixar publicar o app, o disco funciona, mas o login expira a cada 7 dias. Os passos seguem o guia do Rclone lido em 07/12/2026; se algum não bater com a tela do Google, avise em [Issues](../../issues).
+
+**Montar uma pasta pelo link:** em "O que você quer montar?", escolha **Uma pasta, pelo link**, abra a pasta no Google Drive, copie o endereço do navegador e cole. Serve para pasta do Meu Drive, de um drive de equipe ou compartilhada com a conta. O disco abre direto nessa pasta.
 
 **Download:** baixe o `.zip` em [Releases](../../releases), descompacte e abra o `BaronMount.exe`. Ele funciona direto do arquivo, sem instalar. Se quiser, clique em **Instalar** no programa: ele cria atalho no Menu Iniciar e na Área de Trabalho e aparece em **Aplicativos instalados** (sem pedir administrador), onde dá para desinstalar. Como o programa ainda não tem assinatura digital, o Windows pode avisar "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**.
 

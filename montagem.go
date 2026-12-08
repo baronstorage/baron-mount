@@ -41,11 +41,11 @@ func limparNome(s string) string {
 
 func pastaLogs() string { return filepath.Join(pastaApp(), "logs") }
 
-func caminhoLog(id string) string { return filepath.Join(pastaLogs(), "disco-"+id+".log") }
+func caminhoLog(id string) string { return filepath.Join(pastaLogs(), "disk-"+id+".log") }
 
 // caminhoErro guarda o que o Rclone escreve antes de abrir o registro
 // (por exemplo, quando não reconhece um parâmetro).
-func caminhoErro(id string) string { return filepath.Join(pastaLogs(), "disco-"+id+".erro") }
+func caminhoErro(id string) string { return filepath.Join(pastaLogs(), "disk-"+id+".err") }
 
 var reParamDesconhecido = regexp.MustCompile(`unknown (?:shorthand )?flag:? ([^\s]+(?: in [^\s]+)?)`)
 var reParamInvalido = regexp.MustCompile(`invalid argument "([^"]*)" for "([^"]*)"`)
@@ -123,7 +123,7 @@ func separarArgs(s string) ([]string, error) {
 
 // Parâmetros que o programa controla; o usuário não pode repetir.
 var extrasReservados = []string{"--config", "--rc", "--rc-addr", "--rc-user", "--rc-pass",
-	"--rc-no-auth", "--log-file", "--daemon", "--drive-team-drive", "--volname"}
+	"--rc-no-auth", "--log-file", "--daemon", "--drive-team-drive", "--drive-root-folder-id", "--volname"}
 
 func validarExtras(s string) ([]string, error) {
 	args, err := separarArgs(s)
@@ -190,6 +190,9 @@ func argsMontagem(m *Montagem, arqLog string) ([]string, error) {
 		"--rc", "--rc-addr", fmt.Sprintf("127.0.0.1:%d", m.RCPorta)}
 	if m.DriveID != "" {
 		args = append(args, "--drive-team-drive", m.DriveID)
+	}
+	if m.PastaID != "" { // o disco abre direto nessa pasta
+		args = append(args, "--drive-root-folder-id", m.PastaID)
 	}
 	args = append(args, argsPerfil(m.Perfil, m.Params)...)
 	args = append(args, argsParams(m.Params, "--log-file", "--log-level")...)
@@ -263,7 +266,7 @@ func caminhoLogDe(m *Montagem) string {
 	if f := m.Params["--log-file"]; f != "" {
 		return f
 	}
-	return caminhoLog(m.ID)
+	return novoOuAntigo(caminhoLog(m.ID), logAntigo(m.ID))
 }
 
 func fimDoArquivo(caminho string, maxBytes int64) string {
@@ -310,6 +313,7 @@ func iniciarMontagem(id string) error {
 	}
 	m.RCPorta = porta
 	m.RCSenha = aleatorio(16)
+	removerLogsAntigos(id) // esta montagem grava no arquivo de nome novo
 	arqLog := caminhoLogDe(m)
 	args, err := argsMontagem(m, arqLog)
 	if err != nil {
@@ -459,8 +463,8 @@ func testarMontagem(m Montagem) error {
 	}
 	m.RCPorta, m.RCSenha = porta, aleatorio(16)
 	_ = os.MkdirAll(pastaLogs(), 0o755)
-	arqLog := filepath.Join(pastaLogs(), "teste-"+m.ID+".log")
-	arqErro := filepath.Join(pastaLogs(), "teste-"+m.ID+".erro")
+	arqLog := filepath.Join(pastaLogs(), "test-"+m.ID+".log")
+	arqErro := filepath.Join(pastaLogs(), "test-"+m.ID+".err")
 	_ = os.Remove(arqLog)
 	args, err := argsMontagem(&m, arqLog)
 	if err != nil {

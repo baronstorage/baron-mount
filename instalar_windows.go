@@ -87,7 +87,7 @@ func instalarNoComputador() error {
 		{"Publisher", "REG_SZ", "Baron Storage"},
 		{"DisplayIcon", "REG_SZ", exe + ",0"},
 		{"InstallLocation", "REG_SZ", filepath.Dir(exe)},
-		{"UninstallString", "REG_SZ", `"` + exe + `" --desinstalar`},
+		{"UninstallString", "REG_SZ", `"` + exe + `" --uninstall`},
 		{"URLInfoAbout", "REG_SZ", urlSite()},
 		{"NoModify", "REG_DWORD", "1"},
 		{"NoRepair", "REG_DWORD", "1"},

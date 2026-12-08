@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 func existe(p string) bool {
@@ -48,10 +49,10 @@ func migrarNomeAntigo() bool {
 	return true
 }
 
-// ajustarCaminhosAntigos troca, no estado.json, os caminhos que apontavam
+// ajustarCaminhosAntigos troca, no arquivo de estado, os caminhos que apontavam
 // para a pasta antiga (Rclone, cache, registros).
 func ajustarCaminhosAntigos(antiga, nova string) {
-	arq := filepath.Join(nova, "estado.json")
+	arq := filepath.Join(nova, arqEstadoAntigo)
 	b, err := os.ReadFile(arq)
 	if err != nil {
 		return
@@ -61,5 +62,68 @@ func ajustarCaminhosAntigos(antiga, nova string) {
 	novo := bytes.ReplaceAll(b, de[1:len(de)-1], para[1:len(para)-1])
 	if !bytes.Equal(novo, b) {
 		_ = os.WriteFile(arq, novo, 0o600)
+	}
+}
+
+// ---------- nomes de arquivo em inglês (0.10.0) ----------
+//
+// Até a 0.9.0 os arquivos do programa tinham nome em português
+// (estado.json, montador.log, logs/disco-ID.log). Como o programa é usado
+// fora do Brasil, os nomes passaram para o inglês. Na primeira abertura os
+// arquivos antigos são renomeados; o que não puder ser renomeado agora (um
+// registro em uso por um disco ligado) continua sendo lido pelo nome antigo
+// e some na próxima vez que o disco for ligado.
+
+const (
+	arqEstado         = "state.json"
+	arqEstadoAntigo   = "estado.json"
+	arqRegistro       = "baron-mount.log"
+	arqRegistroAntigo = "montador.log"
+)
+
+func logAntigo(id string) string  { return filepath.Join(pastaLogs(), "disco-"+id+".log") }
+func erroAntigo(id string) string { return filepath.Join(pastaLogs(), "disco-"+id+".erro") }
+
+// novoOuAntigo devolve o arquivo de nome novo; só quando ele ainda não
+// existe e o antigo existe, devolve o antigo.
+func novoOuAntigo(novo, antigo string) string {
+	if !existe(novo) && existe(antigo) {
+		return antigo
+	}
+	return novo
+}
+
+func removerLogsAntigos(id string) {
+	_ = os.Remove(logAntigo(id))
+	_ = os.Remove(erroAntigo(id))
+}
+
+// renomearSeDer troca o nome sem nunca apagar nada: se o novo já existe,
+// ou se a troca falhar, fica como está.
+func renomearSeDer(antigo, novo string) {
+	if existe(antigo) && !existe(novo) {
+		_ = os.Rename(antigo, novo)
+	}
+}
+
+// migrarNomesDeArquivo roda a cada abertura, antes de ler o estado.
+func migrarNomesDeArquivo() {
+	base := pastaApp()
+	renomearSeDer(filepath.Join(base, arqEstadoAntigo), filepath.Join(base, arqEstado))
+	renomearSeDer(filepath.Join(base, arqRegistroAntigo), filepath.Join(base, arqRegistro))
+	itens, err := os.ReadDir(pastaLogs())
+	if err != nil {
+		return
+	}
+	for _, it := range itens {
+		n := it.Name()
+		switch {
+		case strings.HasPrefix(n, "teste-"): // sobra de teste de montagem
+			_ = os.Remove(filepath.Join(pastaLogs(), n))
+		case strings.HasPrefix(n, "disco-") && strings.HasSuffix(n, ".log"):
+			renomearSeDer(filepath.Join(pastaLogs(), n), filepath.Join(pastaLogs(), "disk-"+strings.TrimPrefix(n, "disco-")))
+		case strings.HasPrefix(n, "disco-") && strings.HasSuffix(n, ".erro"):
+			renomearSeDer(filepath.Join(pastaLogs(), n), filepath.Join(pastaLogs(), "disk-"+strings.TrimSuffix(strings.TrimPrefix(n, "disco-"), ".erro")+".err"))
+		}
 	}
 }

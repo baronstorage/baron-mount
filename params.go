@@ -260,9 +260,9 @@ func juntarComando(a []string) string {
 
 // pedidoDisco é o que a tela manda para testar ou ver o comando.
 type pedidoDisco struct {
-	ID, Conta, DriveID, DriveNome, Destino, Perfil, Extras, Nome string
-	Params                                                       map[string]string
-	Rede, Auto, Servico                                          bool
+	ID, Conta, DriveID, DriveNome, PastaID, Destino, Perfil, Extras, Nome string
+	Params                                                                map[string]string
+	Rede, Auto, Servico                                                   bool
 }
 
 func (p *pedidoDisco) paraMontagem() (Montagem, error) {
@@ -273,7 +273,7 @@ func (p *pedidoDisco) paraMontagem() (Montagem, error) {
 			estadoMu.Unlock()
 			return Montagem{}, errors.New("disco não encontrado")
 		}
-		p.Conta, p.DriveID, p.DriveNome = x.Conta, x.DriveID, x.DriveNome
+		p.Conta, p.DriveID, p.DriveNome, p.PastaID = x.Conta, x.DriveID, x.DriveNome, x.PastaID
 	}
 	contaOk := acharConta(p.Conta) != nil
 	estadoMu.Unlock()
@@ -293,6 +293,9 @@ func (p *pedidoDisco) paraMontagem() (Montagem, error) {
 	if !reDriveID.MatchString(p.DriveID) {
 		return Montagem{}, errors.New("drive de equipe inválido")
 	}
+	if !reDriveID.MatchString(p.PastaID) {
+		return Montagem{}, errors.New("pasta inválida")
+	}
 	if _, err := validarExtras(p.Extras); err != nil {
 		return Montagem{}, err
 	}
@@ -307,10 +310,10 @@ func (p *pedidoDisco) paraMontagem() (Montagem, error) {
 	if id == "" {
 		id = aleatorio(4)
 	}
-	if p.DriveID == "" {
+	if p.DriveID == "" && p.PastaID == "" {
 		p.DriveNome = "Meu Drive"
 	}
-	return Montagem{ID: id, Conta: p.Conta, DriveID: p.DriveID, DriveNome: p.DriveNome, Destino: p.Destino,
+	return Montagem{ID: id, Conta: p.Conta, DriveID: p.DriveID, DriveNome: p.DriveNome, PastaID: p.PastaID, Destino: p.Destino,
 		Perfil: p.Perfil, Extras: p.Extras, Nome: limparNome(p.Nome), Params: vals, Rede: p.Rede, Auto: p.Auto,
 		Servico: p.Servico}, nil
 }

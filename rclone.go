@@ -211,28 +211,14 @@ func emailDaConta(conta string) (string, error) {
 	if u := os.Getenv("BARAO_URL_SOBRE"); u != "" { // só para teste
 		urlSobre = u
 	}
-	if _, err := listarDrives(conta); err != nil { // também renova o acesso, se venceu
+	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+	defer cancel()
+	token, err := tokenDaConta(ctx, conta)
+	if err != nil {
 		return "", err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	out, err := rcloneCmd(ctx, "config", "dump").Output()
-	if err != nil {
-		return "", errors.New("não consegui ler a configuração do Rclone")
-	}
-	var conf map[string]map[string]any
-	if err := json.Unmarshal(out, &conf); err != nil {
-		return "", errors.New("configuração do Rclone em formato inesperado")
-	}
-	bruto, _ := conf[conta]["token"].(string)
-	var tok struct {
-		AccessToken string `json:"access_token"`
-	}
-	if json.Unmarshal([]byte(bruto), &tok) != nil || tok.AccessToken == "" {
-		return "", errors.New("login sem código de acesso")
-	}
 	req, _ := http.NewRequestWithContext(ctx, "GET", urlSobre, nil)
-	req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
+	req.Header.Set("Authorization", "Bearer "+token)
 	resp, err := clienteHTTP.Do(req)
 	if err != nil {
 		return "", err
@@ -474,6 +460,14 @@ func rodarPergunta(ctx context.Context, t *Tarefa, args ...string) (*perguntaRcl
 // criarConta faz o login no Google e grava o remoto. modo: embutida,
 // padrao (chave compartilhada do rclone) ou propria (id e segredo do usuário).
 func criarConta(ctx context.Context, t *Tarefa, nome, modo, id, segredo string) error {
+	err := criarContaRclone(ctx, t, nome, modo, id, segredo)
+	if err != nil && segredo != "" { // a chave secreta nunca aparece em mensagem de erro
+		return errors.New(semSegredo(err.Error(), segredo))
+	}
+	return err
+}
+
+func criarContaRclone(ctx context.Context, t *Tarefa, nome, modo, id, segredo string) error {
 	args := []string{"config", "create", nome, "drive", "scope=drive"}
 	if id != "" {
 		args = append(args, "client_id="+id, "client_secret="+segredo)
@@ -556,9 +550,11 @@ func resumoErro(bruto string) string {
 	case strings.Contains(b, "invalid_grant"), strings.Contains(b, "invalid authentication"), strings.Contains(b, "error 401"):
 		return "o Google não aceitou o login guardado. Remova a conta e entre de novo."
 	case strings.Contains(b, "deleted_client"), strings.Contains(b, "invalid_client"), strings.Contains(b, "unauthorized_client"):
-		return "a chave de acesso do Google usada não é válida (ou foi desligada). Use outra chave."
+		return "a chave de acesso do Google usada não é válida (ou foi desligada). Se a chave é sua, confira se o ID do cliente e a chave secreta foram copiados da mesma credencial."
 	case strings.Contains(b, "access_denied"):
-		return "o acesso foi negado na tela do Google."
+		return "o acesso foi negado na tela do Google. Se a chave é sua, confira se o e-mail desta conta está em Usuários de teste (passo 5 do guia da chave)."
+	case strings.Contains(b, "accessnotconfigured"), strings.Contains(b, "has not been used in project"), strings.Contains(b, "service_disabled"):
+		return "a API do Google Drive não está ativada no seu projeto do Google Cloud. Refaça o passo 2 do guia da chave (Ativar a API), espere um minuto e tente de novo."
 	case strings.Contains(b, "address already in use"), strings.Contains(b, "only one usage of each socket"):
 		return "já existe um login do Rclone aberto neste computador. Feche-o e tente de novo."
 	case strings.Contains(b, "no such host"), strings.Contains(b, "dial tcp"), strings.Contains(b, "network is unreachable"):

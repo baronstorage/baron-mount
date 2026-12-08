@@ -22,7 +22,8 @@ type Montagem struct {
 	ID        string            `json:"id"`
 	Conta     string            `json:"conta"`
 	DriveID   string            `json:"driveId"`          // vazio = Meu Drive
-	DriveNome string            `json:"driveNome"`        // nome do drive de equipe, ou "Meu Drive"
+	DriveNome string            `json:"driveNome"`        // nome do drive de equipe, da pasta, ou "Meu Drive"
+	PastaID   string            `json:"pastaId,omitempty"` // pasta montada pelo link; vazio = o drive inteiro
 	Nome      string            `json:"nome"`             // nome que o disco mostra no computador; vazio = nome do drive
 	Destino   string            `json:"destino"`          // "X:" no Windows, pasta no Linux
 	Perfil    string            `json:"perfil"`           // padrao | grandes | leitura
@@ -55,7 +56,7 @@ var (
 	estadoMu sync.Mutex
 )
 
-func caminhoEstado() string { return filepath.Join(pastaApp(), "estado.json") }
+func caminhoEstado() string { return filepath.Join(pastaApp(), arqEstado) }
 
 func carregarEstado() {
 	estadoMu.Lock()

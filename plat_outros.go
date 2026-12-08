@@ -178,7 +178,7 @@ func definirInicioAutomatico(ligado bool) error {
 	if err := os.MkdirAll(filepath.Dir(arq), 0o755); err != nil {
 		return err
 	}
-	txt := "[Desktop Entry]\nType=Application\nName=Baron Mount\nExec=\"" + exe + "\" --iniciar\nX-GNOME-Autostart-enabled=true\n"
+	txt := "[Desktop Entry]\nType=Application\nName=Baron Mount\nExec=\"" + exe + "\" --autostart\nX-GNOME-Autostart-enabled=true\n"
 	return os.WriteFile(arq, []byte(txt), 0o644)
 }
 

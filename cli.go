@@ -32,6 +32,7 @@ func fala(pt, en string) string {
 
 func prepararAmbiente() error {
 	mudou := migrarNomeAntigo()
+	migrarNomesDeArquivo()
 	if err := os.MkdirAll(pastaApp(), 0o700); err != nil {
 		return err
 	}

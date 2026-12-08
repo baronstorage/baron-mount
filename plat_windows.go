@@ -315,7 +315,7 @@ func definirInicioAutomatico(ligado bool) error {
 		return errors.New("não achei o caminho do programa")
 	}
 	out, err := rodarOculto(10*time.Second, "reg", "add", chaveRun, "/v", valorRun, "/t", "REG_SZ",
-		"/d", `"`+exe+`" --iniciar`, "/f")
+		"/d", `"`+exe+`" --autostart`, "/f")
 	if err != nil {
 		return fmt.Errorf("não consegui ligar o início automático: %s", strings.TrimSpace(out))
 	}

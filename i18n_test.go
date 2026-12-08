@@ -25,7 +25,8 @@ func TestTraducaoDasMensagens(t *testing.T) {
 		b, _ := os.ReadFile(f)
 		for _, m := range chamada.FindAllStringSubmatch(string(b), -1) {
 			msg := verbo.ReplaceAllString(m[1], "X:")
-			if out := tr(msg); restoPortugues.MatchString(out) {
+			// o ".com" do endereço do Google não é a palavra "com"
+			if out := tr(msg); restoPortugues.MatchString(strings.ReplaceAll(out, ".apps.googleusercontent.com", "")) {
 				t.Errorf("%s: ficou em português: %q -> %q", f, msg, out)
 			}
 			n++
