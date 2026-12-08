@@ -1,8 +1,10 @@
 package main
 
 import (
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -88,5 +90,34 @@ func TestMigrarNomesDeArquivo(t *testing.T) {
 	removerLogsAntigos("ffffffff")
 	if got := caminhoLogDe(&m); !strings.HasSuffix(got, "disk-ffffffff.log") {
 		t.Errorf("depois de limpar, usa o nome novo: %s", got)
+	}
+}
+
+// Toda imagem citada pela tela existe embutida, nos dois idiomas, e a rota
+// /guide/ só entrega as imagens do guia.
+func TestImagensDoGuia(t *testing.T) {
+	html, err := os.ReadFile("ui/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	nomes := regexp.MustCompile(`(?:img: '|data-guia=")([a-z]+-[0-9]+)`).FindAllStringSubmatch(string(html), -1)
+	if len(nomes) < 16 {
+		t.Fatalf("esperava as 16 imagens do guia na tela, achei %d", len(nomes))
+	}
+	for _, n := range nomes {
+		for _, arq := range []string{n[1] + ".png", n[1] + "-en.png"} {
+			r := httptest.NewRecorder()
+			servirImagemGuia(r, httptest.NewRequest("GET", "/guide/"+arq, nil))
+			if r.Code != 200 || r.Header().Get("Content-Type") != "image/png" || r.Body.Len() < 1000 {
+				t.Errorf("/guide/%s: código %d, %d bytes", arq, r.Code, r.Body.Len())
+			}
+		}
+	}
+	for _, ruim := range []string{"../guia.go", "x.png", "project-1.svg", "project-1-pt.png", "%2e%2e/main.go"} {
+		r := httptest.NewRecorder()
+		servirImagemGuia(r, httptest.NewRequest("GET", "/guide/"+ruim, nil))
+		if r.Code != 404 {
+			t.Errorf("/guide/%s devia dar 404, deu %d", ruim, r.Code)
+		}
 	}
 }

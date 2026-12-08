@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-const versao = "0.10.2"
+const versao = "0.11.0"
 
 // Chave de acesso do Google embutida na compilação (opcional):
 //
@@ -265,6 +265,7 @@ func rotas(mux *http.ServeMux) {
 	})
 
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })
+	mux.HandleFunc("/guide/", servirImagemGuia)
 	mux.HandleFunc("/brasao.svg", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/svg+xml")
 		w.Header().Set("Cache-Control", "max-age=86400")

@@ -6,17 +6,29 @@ package main
 // compartilhada com todos os usuários dele e o Rclone avisa que ela será
 // desligada.
 //
-// Os passos seguem "Making your own client_id" de https://rclone.org/drive/
-// (lido em 07/12/2026), encurtados na 0.10.1 para 4: declarar os escopos não
-// é preciso (o Rclone pede o acesso na hora do login) e, com o app
-// publicado, não há lista de usuários de teste. Os nomes dos menus do Google mudam: ao mexer
-// aqui, conferir de novo lá e atualizar a data no LEIA-ME.
+// Os passos foram refeitos na 0.11.0 a partir de um teste de ponta a ponta
+// numa conta Google real, em 08/12/2026 (projeto novo, cadastro do app,
+// Branding, publicar, chave e tela de permissão). Cada passo mostra a imagem
+// real da página do Google, com o clique marcado (ui/guide; as imagens saem
+// de ferramentas/imagens-guia.py). O que o teste mostrou:
+//   - depois de criar o projeto, o console continua no projeto antigo: é
+//     preciso clicar em "Selecionar projeto" no aviso;
+//   - sem publicar o app (e sem usuário de teste), o login dá
+//     "Erro 403: access_denied", mesmo para o dono do projeto;
+//   - o botão "Publicar app" só acende com a página inicial, a política de
+//     privacidade e o domínio preenchidos na página Branding;
+//   - a opção "Interno" só existe para conta de empresa (Workspace);
+//   - a chave secreta só aparece na janela de criação.
+// Os nomes dos menus do Google mudam: ao mexer aqui, refazer o teste e
+// atualizar a data no LEIA-ME.
 //
 // A chave secreta fica só neste computador (no rclone.conf da pasta do
 // programa): não vai para o registro, para mensagem de erro, nem sai daqui.
 
 import (
+	"embed"
 	"errors"
+	"net/http"
 	"os"
 	"regexp"
 	"strings"
@@ -24,14 +36,40 @@ import (
 
 // paginasGoogle: as páginas do Google Cloud que o guia abre. Só estas podem
 // ser abertas pelo pedido da tela.
+// Sem "project=" no endereço, o console usa o projeto selecionado: por isso o
+// passo 1 termina em "Selecionar projeto".
 var paginasGoogle = map[string]string{
-	// cria (ou escolhe) o projeto e ativa a API do Drive numa página só;
-	// é o mesmo endereço que o guia de início rápido do Google usa
-	"ativar":     "https://console.cloud.google.com/flows/enableapi?apiid=drive.googleapis.com",
-	"consent":    "https://console.cloud.google.com/auth/overview",
-	"publico":    "https://console.cloud.google.com/auth/audience",
-	"credencial": "https://console.cloud.google.com/auth/clients",
+	"projeto":    "https://console.cloud.google.com/projectcreate",
+	"drive":      "https://console.cloud.google.com/apis/library/drive.googleapis.com",
+	"app":        "https://console.cloud.google.com/auth/overview/create", // abre direto o cadastro do app
 	"identidade": "https://console.cloud.google.com/auth/branding",
+	"publico":    "https://console.cloud.google.com/auth/audience",
+	"credencial": "https://console.cloud.google.com/auth/clients/create",
+}
+
+// imagensGuia: as capturas reais do console do Google, com o clique marcado,
+// em português (NOME.png) e em inglês (NOME-en.png).
+//
+//go:embed ui/guide/*.png
+var imagensGuia embed.FS
+
+var reImagemGuia = regexp.MustCompile(`^[a-z]+-[0-9]+(-en)?\.png$`)
+
+// servirImagemGuia entrega /guide/NOME.png (só as imagens embutidas).
+func servirImagemGuia(w http.ResponseWriter, r *http.Request) {
+	nome := strings.TrimPrefix(r.URL.Path, "/guide/")
+	if !reImagemGuia.MatchString(nome) {
+		http.NotFound(w, r)
+		return
+	}
+	dados, err := imagensGuia.ReadFile("ui/guide/" + nome)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "max-age=3600")
+	_, _ = w.Write(dados)
 }
 
 // nomeProjetoGuia é só a sugestão: na tela a pessoa pode trocar o nome do app.
