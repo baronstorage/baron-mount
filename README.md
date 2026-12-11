@@ -80,6 +80,29 @@ Then open the address it printed (`http://127.0.0.1:53680/#t=...`) in your brows
 
 Useful systemd commands: `systemctl status baron-mount-<id>` (as root) or `systemctl --user status baron-mount-<id>` (regular user); logs also in `journalctl -u baron-mount-<id>` (add `--user` for a regular user).
 
+### Without sudo (seedbox, shared server)
+
+The same `baron-mount-linux` file runs as a regular user, with no sudo and nothing installed on the system: Rclone is downloaded into your own folder (`~/.config/baron-mount/bin`). The server must already have FUSE (`fusermount3` or `fusermount`); most seedboxes that allow `rclone mount` do. If it is missing, the app says so.
+
+```bash
+mkdir -p ~/bin
+curl -L -o ~/bin/baron-mount https://github.com/baronstorage/baron-mount/releases/download/v0.12.0/baron-mount-linux
+chmod +x ~/bin/baron-mount
+~/bin/baron-mount lang en
+~/bin/baron-mount server --port 53699
+```
+
+- On a shared server, another user may already be using the default port: pick any free port with `--port` (the `ssh` command the app prints uses it).
+- Pick a mount folder inside your home (e.g. `~/drive`) and **uncheck** "Start with Linux (systemd service)": shared servers usually do not allow systemd for users.
+- `baron-mount start <disk>` mounts the disk and returns; the disk stays mounted after the command ends and after you log out.
+- To mount it again after the server restarts, add a line to your crontab (`crontab -e`), using the disk ID shown by `baron-mount list`:
+
+```bash
+@reboot sleep 60 && $HOME/bin/baron-mount start <disk>
+```
+
+Checked as a regular user, without sudo, on 2026-12-10: download of Rclone, mount, and the disk staying mounted after `start` ends. Not yet checked on a real seedbox or with the crontab line after a restart.
+
 ## Your own Google access key
 
 To talk to Google Drive, Rclone needs an access key (a *client ID* and a *client secret*). When you add an account, choose **Create my own key now** and the app walks you through it in 6 short steps, one per screen: create a project in Google Cloud, enable the Google Drive API, register your app (any name you like), fill in its Branding page, publish it, and create the key. Each step has a button that opens the right Google page and a real picture of that page with every click numbered, and gives you a **Copy** button for anything you need to paste. The app checks the key you paste before going on, then opens Google's sign-in.
@@ -211,5 +234,28 @@ Depois abra no navegador o endereço que ele mostrou (`http://127.0.0.1:53680/#t
 | `baron-mount version` / `help` | versão / ajuda |
 
 Comandos úteis do systemd: `systemctl status baron-mount-<id>` (root) ou `systemctl --user status baron-mount-<id>` (usuário comum); o registro também sai em `journalctl -u baron-mount-<id>` (com `--user` para usuário comum).
+
+### Sem sudo (seedbox, servidor dividido)
+
+O mesmo arquivo `baron-mount-linux` roda como usuário comum, sem sudo e sem instalar nada no sistema: o Rclone é baixado para a sua própria pasta (`~/.config/baron-mount/bin`). O servidor precisa já ter o FUSE (`fusermount3` ou `fusermount`); a maioria dos seedboxes que permitem `rclone mount` tem. Se faltar, o programa avisa.
+
+```bash
+mkdir -p ~/bin
+curl -L -o ~/bin/baron-mount https://github.com/baronstorage/baron-mount/releases/download/v0.12.0/baron-mount-linux
+chmod +x ~/bin/baron-mount
+~/bin/baron-mount lang pt
+~/bin/baron-mount server --port 53699
+```
+
+- Em servidor dividido, outro usuário pode estar usando a porta padrão: escolha qualquer porta livre com `--port` (o comando `ssh` que o programa mostra já sai com ela).
+- Escolha uma pasta dentro da sua pasta pessoal (ex.: `~/drive`) e **desmarque** "Subir com o Linux (serviço do systemd)": servidor dividido costuma não liberar o systemd para usuários.
+- `baron-mount start <disco>` monta o disco e termina; o disco continua montado depois que o comando acaba e depois que você sai do SSH.
+- Para montar de novo quando o servidor reiniciar, ponha uma linha no seu crontab (`crontab -e`), com o ID do disco que aparece no `baron-mount list`:
+
+```bash
+@reboot sleep 60 && $HOME/bin/baron-mount start <disco>
+```
+
+Testado como usuário comum, sem sudo, em 10/12/2026: download do Rclone, montagem e o disco continuando montado depois que o `start` termina. Ainda não testado num seedbox de verdade nem a linha do crontab depois de reiniciar.
 
 Licença MIT. Feito pelo [Barão Drivers](https://baraodrivers.com/?utm_source=github&utm_medium=readme&utm_campaign=barao-montador).
