@@ -98,6 +98,15 @@ The steps are a shortened version of Rclone's [Making your own client_id](https:
 
 In "What do you want to mount?", choose **A folder, by its link**, open the folder in Google Drive, copy the address from the browser and paste it. It works for a folder in My Drive, in a shared drive, or shared with the account. The app asks Google for the folder's name, checks that the account can see it, and mounts the disk straight into that folder (Rclone's `--drive-root-folder-id`).
 
+## Advanced: service account and read-only access
+
+Under **Advanced options** when you add an account (new in 0.12.0):
+
+- **Service account ("robot"):** instead of signing in, choose the service account's JSON key file. There is no browser sign-in and no access key to create. A service account has no My Drive of its own: add its e-mail as a member of the shared drive (in Google Drive, under "Shared drives", click the three dots (⋮) of the drive, then "Manage members"); if it has no drive yet, the app shows these steps with the e-mail ready to copy. The JSON content goes into the app's `rclone.conf` (`service_account_credentials`) and is never written to the logs. Delete the JSON file you downloaded once the account is added.
+- **Read only:** the app asks Google only for read access (`drive.readonly`) and every disk of that account is mounted with `--read-only`. Even if something tries to write, Google itself refuses it.
+
+Checked with a real service account on a Linux server on 2026-12-10 (list, mount, write and delete, folder by link, read-only, missing or deleted account). Not yet checked: read-only with a normal sign-in, service mode with a service account, and Windows.
+
 ## Good to know
 
 - You need an internet connection to open files; the disk shows what is in the cloud and keeps a temporary cache on your computer.
@@ -145,6 +154,12 @@ O Baron Mount monta o *Meu Drive* ou um *drive compartilhado* como uma letra no 
 **Sua própria chave de acesso do Google:** o Rclone avisa que a chave padrão dele, dividida entre todos os usuários, será desligada durante 2026, e o Google já recusa logins com ela às vezes (*Erro 403: rate_limit_exceeded*, "o app atingiu o limite de taxa de login"). Por isso, ao entrar numa conta, o programa recomenda **Criar a minha chave agora** e guia você em 6 passos curtos, um por tela: criar o projeto no Google Cloud, ativar a API do Google Drive, cadastrar o app (com o nome que você quiser), preencher a página "Branding", publicar o app e criar a chave (do tipo **App para computador**; a do tipo "Aplicativo da Web" não funciona e dá *Erro 400: redirect_uri_mismatch*). Cada passo tem um botão que abre a página certa do Google, a imagem real da página com cada clique numerado e o botão **Copiar** para o que precisa ser colado. É grátis e só se faz uma vez (a segunda conta usa a mesma chave). A chave secreta fica só no seu computador. Para liberar o botão **Publicar app**, o Google pede página inicial, política de privacidade e domínio na página "Branding": o guia entrega os três prontos para copiar (a página deste projeto, a [política de privacidade](PRIVACY.md) e `github.com`). Sem publicar, o Google recusa o login (*Erro 403: access_denied*), mesmo para o dono do projeto. No login, o Google avisa que não verificou o app (é esperado: o app é seu): clique em **Avançado**, **Acessar … (não seguro)** e, na tela seguinte, desça e clique em **Continuar**. Os passos são uma versão curta do guia do Rclone e foram testados de ponta a ponta numa conta Google real, em português e em inglês, em 08/12/2026; se algum não bater com a tela do Google, avise em [Issues](../../issues).
 
 **Montar uma pasta pelo link:** em "O que você quer montar?", escolha **Uma pasta, pelo link**, abra a pasta no Google Drive, copie o endereço do navegador e cole. Serve para pasta do Meu Drive, de um drive de equipe ou compartilhada com a conta. O disco abre direto nessa pasta.
+
+**Opções avançadas (novidade da 0.12.0):** ao entrar numa conta, em "Opções avançadas":
+- **Conta de serviço ("robô"):** em vez de fazer login, escolha o arquivo JSON da chave do robô. Não tem login pelo navegador nem chave para criar. O robô não tem Meu Drive: adicione o e-mail dele como participante do drive de equipe (no Google Drive, em "Drives compartilhados", clique nos três pontinhos (⋮) do drive e em "Gerenciar participantes"); se ele ainda não tiver drive, o programa mostra esse passo a passo com o e-mail pronto para copiar. O conteúdo do JSON vai para o `rclone.conf` do programa e nunca aparece nos registros. Depois de adicionar a conta, apague o arquivo JSON baixado.
+- **Somente leitura:** o programa pede ao Google só acesso de leitura (`drive.readonly`) e todo disco dessa conta é montado com `--read-only`. Mesmo que algo tente gravar, o próprio Google recusa.
+
+Testado com um robô de verdade num servidor Linux em 10/12/2026. Ainda não testado: somente leitura com login normal, modo serviço com robô e Windows.
 
 **Download:** baixe o `.zip` em [Releases](../../releases), descompacte e abra o `BaronMount.exe`. Ele funciona direto do arquivo, sem instalar. Se quiser, clique em **Instalar** no programa: ele cria atalho no Menu Iniciar e na Área de Trabalho e aparece em **Aplicativos instalados** (sem pedir administrador), onde dá para desinstalar. Como o programa ainda não tem assinatura digital, o Windows pode avisar "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**.
 

@@ -38,7 +38,8 @@ func TestTraducaoDasMensagens(t *testing.T) {
 		}
 	}
 	for _, bruto := range []string{"winfsp", "invalid_grant", "deleted_client", "access_denied", "address already in use",
-		"no such host", "mountpoint is already", "is not empty", "user rate limit", "shared drive not found", ""} {
+		"no such host", "mountpoint is already", "is not empty", "user rate limit", "shared drive not found",
+		"invalid_grant: Invalid grant: account not found", "insufficientPermissions", ""} {
 		if out := tr(resumoErro(bruto)); restoPortugues.MatchString(out) {
 			t.Errorf("resumoErro(%q): %q", bruto, out)
 		}

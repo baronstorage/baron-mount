@@ -170,7 +170,7 @@ func extrasServico(s string) ([]string, error) {
 // secaoDrive tira do rclone.conf do usuário só o login pedido e só as
 // chaves necessárias, e recusa qualquer coisa que não seja Google Drive.
 func secaoDrive(conf []byte, conta string) (string, error) {
-	aceitas := map[string]bool{"type": true, "scope": true, "token": true, "client_id": true, "client_secret": true}
+	aceitas := map[string]bool{"type": true, "scope": true, "token": true, "client_id": true, "client_secret": true, "service_account_credentials": true}
 	dentro, achou := false, false
 	valores := map[string]string{}
 	for _, l := range strings.Split(strings.ReplaceAll(string(conf), "\r\n", "\n"), "\n") {
@@ -198,12 +198,12 @@ func secaoDrive(conf []byte, conta string) (string, error) {
 	if valores["type"] != "drive" {
 		return "", errors.New("o login dessa conta não é do Google Drive")
 	}
-	if valores["token"] == "" {
+	if valores["token"] == "" && valores["service_account_credentials"] == "" {
 		return "", errors.New("o login dessa conta está sem o código de acesso")
 	}
 	var b strings.Builder
 	b.WriteString("[" + conta + "]\n")
-	for _, k := range []string{"type", "scope", "client_id", "client_secret", "token"} {
+	for _, k := range []string{"type", "scope", "client_id", "client_secret", "token", "service_account_credentials"} {
 		if v, ok := valores[k]; ok {
 			b.WriteString(k + " = " + v + "\n")
 		}

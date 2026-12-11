@@ -19,7 +19,7 @@ import (
 	"time"
 )
 
-const versao = "0.11.0"
+const versao = "0.12.0"
 
 // Chave de acesso do Google embutida na compilação (opcional):
 //
@@ -324,7 +324,7 @@ func rotas(mux *http.ServeMux) {
 			"rcloneTestada": versaoRcloneTestada, "pastaApp": pastaApp(), "servidor": modoServidor, "root": usuarioRoot(), "urlSite": urlSite(), "instalacao": situacaoInstalacao(), "pastaRclone": dirRclone(), "pastaRclonePadrao": pastaRclonePadrao(), "servicoDisponivel": modoServicoDisponivel(),
 			"componente": componenteNome(), "componenteOk": componenteOk(),
 			"chaveEmbutida": chaveID != "", "guia": dadosGuia(),
-			"contas":        contas, "montagens": ms,
+			"contas": contas, "montagens": ms,
 			"letras": destinosLivres(),
 		})
 	}))
@@ -369,7 +369,11 @@ func rotas(mux *http.ServeMux) {
 	}))
 
 	mux.HandleFunc("/api/conta/nova", api("POST", func(w http.ResponseWriter, r *http.Request) {
-		var p struct{ Rotulo, Modo, ClientID, ClientSecret, ContaChave string }
+		var p struct {
+			Rotulo, Modo, ClientID, ClientSecret, ContaChave string
+			Robo                                             string // JSON da conta de serviço (modo robo)
+			SoLeitura                                        bool
+		}
 		if lerJSON(r, &p) != nil {
 			erro(w, 400, "pedido inválido")
 			return
@@ -378,8 +382,18 @@ func rotas(mux *http.ServeMux) {
 		if len([]rune(p.Rotulo)) > 40 {
 			p.Rotulo = string([]rune(p.Rotulo)[:40])
 		}
-		id, segredo := "", ""
+		escopo := escopoTotal
+		if p.SoLeitura {
+			escopo = escopoLeitura
+		}
+		id, segredo, emailRobo := "", "", ""
 		switch p.Modo {
+		case "robo":
+			var err error
+			if segredo, emailRobo, err = validarRobo(p.Robo); err != nil {
+				erro(w, 400, err.Error())
+				return
+			}
 		case "embutida":
 			if chaveID == "" {
 				erro(w, 400, "esta versão do programa não traz chave própria")
@@ -431,24 +445,34 @@ func rotas(mux *http.ServeMux) {
 		}
 		err := tarefa.iniciar("login", 6*time.Minute, func(ctx context.Context, t *Tarefa) (string, error) {
 			apagarConta(nome) // sobra de tentativa anterior com o mesmo nome
-			if err := criarConta(ctx, t, nome, p.Modo, id, segredo); err != nil {
+			if err := criarConta(ctx, t, nome, p.Modo, id, segredo, escopo); err != nil {
 				apagarConta(nome)
 				return "", err
 			}
 			t.passo("Conferindo o acesso…")
 			if _, err := listarDrives(nome); err != nil {
 				apagarConta(nome)
+				if p.Modo == "robo" {
+					msg := semSegredo(err.Error(), segredo)
+					if strings.HasPrefix(msg, "o Google ") { // o resumo já diz o que houve; não repetir "o Google"
+						return "", errors.New(msg)
+					}
+					return "", errors.New("o Google recusou a conta de serviço: " + msg)
+				}
 				return "", errors.New("o login terminou, mas o Google recusou o acesso: " + err.Error())
 			}
-			email, errEmail := emailDaConta(nome)
-			if errEmail != nil {
-				registrar("e-mail da conta %s não lido: %v", nome, errEmail)
+			email := emailRobo
+			if p.Modo != "robo" {
+				var errEmail error
+				if email, errEmail = emailDaConta(nome); errEmail != nil {
+					registrar("e-mail da conta %s não lido: %v", nome, errEmail)
+				}
 			}
 			if rotuloVazio && email != "" {
 				p.Rotulo = email
 			}
 			estadoMu.Lock()
-			estado.Contas = append(estado.Contas, Conta{Nome: nome, Rotulo: p.Rotulo, Chave: p.Modo, Email: email})
+			estado.Contas = append(estado.Contas, Conta{Nome: nome, Rotulo: p.Rotulo, Chave: p.Modo, Email: email, Escopo: escopo})
 			err := salvarEstado()
 			estadoMu.Unlock()
 			return nome, err
@@ -608,6 +632,9 @@ func rotas(mux *http.ServeMux) {
 			erro(w, 404, "conta não encontrada")
 			return
 		}
+		if soLeituraLocked(p.Conta) { // conta conectada como somente leitura
+			p.Perfil = "leitura"
+		}
 		for _, m := range estado.Montagens {
 			if strings.EqualFold(m.Destino, p.Destino) {
 				estadoMu.Unlock()
@@ -678,6 +705,9 @@ func rotas(mux *http.ServeMux) {
 			return
 		}
 		antes := *m
+		if soLeituraLocked(m.Conta) { // conta conectada como somente leitura
+			p.Perfil = "leitura"
+		}
 		for _, x := range estado.Montagens {
 			if x.ID != p.ID && strings.EqualFold(x.Destino, p.Destino) {
 				estadoMu.Unlock()

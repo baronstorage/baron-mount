@@ -69,6 +69,10 @@ func tokenDaConta(ctx context.Context, conta string) (string, error) {
 	if err := json.Unmarshal(out, &conf); err != nil {
 		return "", errors.New("configuração do Rclone em formato inesperado")
 	}
+	if robo, _ := conf[conta]["service_account_credentials"].(string); robo != "" {
+		escopo, _ := conf[conta]["scope"].(string)
+		return tokenRobo(ctx, robo, escopo)
+	}
 	bruto, _ := conf[conta]["token"].(string)
 	var tok struct {
 		AccessToken string `json:"access_token"`

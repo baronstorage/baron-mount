@@ -11,29 +11,30 @@ import (
 
 // Conta é um login do Google guardado no rclone.conf do programa.
 type Conta struct {
-	Nome   string `json:"nome"`   // nome do remoto no rclone (conta1, conta2...)
-	Rotulo string `json:"rotulo"` // como o usuário chamou
-	Chave  string `json:"chave"`  // embutida | padrao | propria
-	Email  string `json:"email"`  // e-mail da conta Google, lido depois do login
+	Nome   string `json:"nome"`             // nome do remoto no rclone (conta1, conta2...)
+	Rotulo string `json:"rotulo"`           // como o usuário chamou
+	Chave  string `json:"chave"`            // embutida | padrao | propria | robo (conta de serviço)
+	Email  string `json:"email"`            // e-mail da conta Google, lido depois do login (no robô, o e-mail dele)
+	Escopo string `json:"escopo,omitempty"` // vazio = acesso total | leitura (só leitura)
 }
 
 // Montagem é um disco criado pelo programa.
 type Montagem struct {
 	ID        string            `json:"id"`
 	Conta     string            `json:"conta"`
-	DriveID   string            `json:"driveId"`          // vazio = Meu Drive
-	DriveNome string            `json:"driveNome"`        // nome do drive de equipe, da pasta, ou "Meu Drive"
+	DriveID   string            `json:"driveId"`           // vazio = Meu Drive
+	DriveNome string            `json:"driveNome"`         // nome do drive de equipe, da pasta, ou "Meu Drive"
 	PastaID   string            `json:"pastaId,omitempty"` // pasta montada pelo link; vazio = o drive inteiro
-	Nome      string            `json:"nome"`             // nome que o disco mostra no computador; vazio = nome do drive
-	Destino   string            `json:"destino"`          // "X:" no Windows, pasta no Linux
-	Perfil    string            `json:"perfil"`           // padrao | grandes | leitura
-	Extras    string            `json:"extras"`           // parâmetros a mais, do usuário
-	Rede      bool              `json:"rede"`             // montar como unidade de rede (Windows)
-	Auto      bool              `json:"auto"`             // montar ao entrar no computador
-	CacheDir  string            `json:"cacheDir"`         // pasta do cache; vazio = padrão do Rclone
-	CacheMax  string            `json:"cacheMax"`         // limite do cache, ex.: 20G; vazio = padrão do tipo de uso
-	Servico   bool              `json:"servico"`          // montar por serviço do Windows (antes do login)
-	Params    map[string]string `json:"params,omitempty"` // caixinhas da configuração avançada (--parâmetro: valor)
+	Nome      string            `json:"nome"`              // nome que o disco mostra no computador; vazio = nome do drive
+	Destino   string            `json:"destino"`           // "X:" no Windows, pasta no Linux
+	Perfil    string            `json:"perfil"`            // padrao | grandes | leitura
+	Extras    string            `json:"extras"`            // parâmetros a mais, do usuário
+	Rede      bool              `json:"rede"`              // montar como unidade de rede (Windows)
+	Auto      bool              `json:"auto"`              // montar ao entrar no computador
+	CacheDir  string            `json:"cacheDir"`          // pasta do cache; vazio = padrão do Rclone
+	CacheMax  string            `json:"cacheMax"`          // limite do cache, ex.: 20G; vazio = padrão do tipo de uso
+	Servico   bool              `json:"servico"`           // montar por serviço do Windows (antes do login)
+	Params    map[string]string `json:"params,omitempty"`  // caixinhas da configuração avançada (--parâmetro: valor)
 
 	PID     int    `json:"pid"`
 	RCPorta int    `json:"rcPorta"`

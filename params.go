@@ -276,6 +276,9 @@ func (p *pedidoDisco) paraMontagem() (Montagem, error) {
 		p.Conta, p.DriveID, p.DriveNome, p.PastaID = x.Conta, x.DriveID, x.DriveNome, x.PastaID
 	}
 	contaOk := acharConta(p.Conta) != nil
+	if soLeituraLocked(p.Conta) { // conta conectada como somente leitura
+		p.Perfil = "leitura"
+	}
 	estadoMu.Unlock()
 	if !contaOk {
 		return Montagem{}, errors.New("conta não encontrada")

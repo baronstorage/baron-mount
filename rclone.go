@@ -458,23 +458,32 @@ func rodarPergunta(ctx context.Context, t *Tarefa, args ...string) (*perguntaRcl
 }
 
 // criarConta faz o login no Google e grava o remoto. modo: embutida,
-// padrao (chave compartilhada do rclone) ou propria (id e segredo do usuário).
-func criarConta(ctx context.Context, t *Tarefa, nome, modo, id, segredo string) error {
-	err := criarContaRclone(ctx, t, nome, modo, id, segredo)
+// padrao (chave compartilhada do rclone), propria (id e segredo do usuário)
+// ou robo (conta de serviço: segredo é o JSON dela, sem login no navegador).
+// escopo: escopoTotal ou escopoLeitura.
+func criarConta(ctx context.Context, t *Tarefa, nome, modo, id, segredo, escopo string) error {
+	err := criarContaRclone(ctx, t, nome, modo, id, segredo, escopo)
 	if err != nil && segredo != "" { // a chave secreta nunca aparece em mensagem de erro
 		return errors.New(semSegredo(err.Error(), segredo))
 	}
 	return err
 }
 
-func criarContaRclone(ctx context.Context, t *Tarefa, nome, modo, id, segredo string) error {
-	args := []string{"config", "create", nome, "drive", "scope=drive"}
-	if id != "" {
+func criarContaRclone(ctx context.Context, t *Tarefa, nome, modo, id, segredo, escopo string) error {
+	args := []string{"config", "create", nome, "drive", "scope=" + escopoRclone(escopo)}
+	switch {
+	case modo == "robo":
+		args = append(args, "service_account_credentials="+segredo)
+	case id != "":
 		args = append(args, "client_id="+id, "client_secret="+segredo)
 	}
 	args = append(args, "--non-interactive")
 
-	t.passo("Preparando o login…")
+	if modo == "robo" {
+		t.passo("Guardando a conta de serviço…")
+	} else {
+		t.passo("Preparando o login…")
+	}
 	p, err := rodarPergunta(ctx, t, args...)
 	for i := 0; i < 15; i++ {
 		if err != nil {
@@ -547,6 +556,10 @@ func resumoErro(bruto string) string {
 	switch {
 	case strings.Contains(b, "winfsp"):
 		return "falta o WinFsp, o componente do Windows que cria o disco. Volte à tela inicial e clique em Preparar."
+	case strings.Contains(b, "account not found"), strings.Contains(b, "invalid jwt signature"):
+		return "o Google não reconhece esta conta de serviço: o robô ou a chave dele foram apagados no Google Cloud. Crie uma chave nova (JSON) e conecte de novo."
+	case strings.Contains(b, "insufficientpermissions"), strings.Contains(b, "insufficient permission"), strings.Contains(b, "insufficient authentication scopes"):
+		return "esta conta foi conectada como somente leitura: ela não pode alterar nem apagar nada no drive."
 	case strings.Contains(b, "invalid_grant"), strings.Contains(b, "invalid authentication"), strings.Contains(b, "error 401"):
 		return "o Google não aceitou o login guardado. Remova a conta e entre de novo."
 	case strings.Contains(b, "deleted_client"), strings.Contains(b, "invalid_client"), strings.Contains(b, "unauthorized_client"):
